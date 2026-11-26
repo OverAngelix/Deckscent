@@ -31,6 +31,6 @@ Or des monstres : `Enemy.GoldReward` (moitié de `ExperienceReward`).
 ## Technique
 
 - `Gold` (`Assets/Scripts/Progression/Gold.cs`) : or porté (`Carried`), `Add`, `EndOnDeath` (part gardée vers la progression), `EndOnReturn` (tout). Remis à zéro par `Dungeon.NewGame`.
-- `Progression` (`Progression.cs`) : ce qui dure d'une expédition à l'autre (pour le moment l'or mis à l'abri), en JSON dans `Application.persistentDataPath/progression.json`. Les tests le détournent vers un fichier temporaire (`Progression.FilePath`).
+- `Progression` (`Progression.cs`) : ce qui dure d'une expédition à l'autre (pour le moment l'or mis à l'abri), en JSON dans `Application.persistentDataPath/progression.json`, soit sous Windows `%USERPROFILE%\AppData\LocalLow\MoonFeather\Deckscent\progression.json` (société « MoonFeather » des Player Settings). Supprimer le fichier repart de zéro. Les tests le détournent vers un fichier temporaire (`Progression.FilePath`).
 - La mort règle l'or dans `PlayerController.Die` ; un départ de la scène de jeu dans `SceneFlow` (abandon).
 - Tests : `GoldTests` (EditMode).
