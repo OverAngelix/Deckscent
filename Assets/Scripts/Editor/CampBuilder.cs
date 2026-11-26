@@ -75,6 +75,8 @@ namespace Deckscent.Editor
             Save(Obstacle(Fit("EpeeDansLaPierre", "SM_Prop_Sword_Stone_01", 1f)));
             Save(Obstacle(Fit("Sechoir", "SM_Prop_Camp_Tanning_Rack_01", 1f)));
             Save(BuildEntrance());
+            Save(BuildStall("EtalCartographe", ShopScreen.Kind.Cartographer, "SM_Chr_Male_Wizard_01"));
+            Save(BuildStall("EtalSorciere", ShopScreen.Kind.Witch, "SM_Chr_Female_Witch_01"));
 
             // Décor de passage (ne bloque pas) : posé contre les murets.
             Save(Group("Caisses", ("SM_Prop_Camp_Crate_01", new Vector3(-0.4f, 0f, 0f), 15f), ("SM_Prop_Barrel_01", new Vector3(0.45f, 0f, 0.1f), 0f),
@@ -169,6 +171,112 @@ namespace Deckscent.Editor
         /// d'encre dedans (on y voit le noir, pas le ciel), et la case d'entrée (y avancer = descendre).
         /// La racine est au centre de la case d'entrée ; l'arche est un peu plus au nord.
         /// </summary>
+        public static readonly Vector2Int CartographerCell = new Vector2Int(6, 3);
+        public static readonly Vector2Int WitchCell = new Vector2Int(2, 3);
+
+        /// <summary>
+        /// Étal d'un marchand : sur sa case, devant (+Z, vers le joueur) la table du cartographe
+        /// (globe, livres, papiers) ou la marmite de la sorcière (trépied, fioles), et derrière le
+        /// personnage Synty, posé par <see cref="NpcPose"/> (pas d'animation dans les packs).
+        /// </summary>
+        static GameObject BuildStall(string name, ShopScreen.Kind kind, string character)
+        {
+            var root = new GameObject(name);
+            if (kind == ShopScreen.Kind.Cartographer)
+            {
+                Attach(root, Fit("Table", "SM_Gen_Prop_Table_01", 1f), new Vector3(0f, 0f, 0.35f), 0f);
+                var top = TopOf(root.transform.Find("Table"));
+                Attach(root, Fit("Globe", "SM_Prop_Globe_01", 0.45f), new Vector3(-0.45f, top, 0.35f), 20f);
+                Attach(root, Fit("Livres", "SM_Prop_Book_Pile_01", 0.6f), new Vector3(0.5f, top, 0.25f), -15f);
+                Attach(root, Fit("Papiers", "SM_Prop_Papers_01", 0.8f), new Vector3(0.05f, top, 0.45f), 8f);
+                Attach(root, Fit("Bougie", "SM_Prop_Candle_01", 1f), new Vector3(0.75f, top, 0.5f), 0f);
+                StallLight(root, new Vector3(0.75f, top + 0.3f, 0.5f), 0.07f, 1.6f, 5f);
+            }
+            else
+            {
+                Attach(root, Fit("Marmite", "SM_Prop_Camp_Fire_Tripod_01", 1.1f), new Vector3(0f, 0f, 0.35f), 0f);
+                Attach(root, Fit("Braises", "SM_Prop_Camp_Fireplace_01", 0.9f), new Vector3(0f, 0f, 0.35f), 0f);
+                Attach(root, Fit("Caisse", "SM_Prop_Camp_Crate_01", 1f), new Vector3(0.75f, 0f, 0.1f), 30f);
+                var top = TopOf(root.transform.Find("Caisse"));
+                Attach(root, Fit("Fiole_01", "SM_Item_Potion_01", 1f), new Vector3(0.7f, top, 0.15f), 0f);
+                Attach(root, Fit("Fiole_02", "SM_Item_Potion_04", 1f), new Vector3(0.85f, top, 0.0f), 40f);
+                StallLight(root, new Vector3(0f, 0.25f, 0.35f), 0.16f, 2f, 5f);
+            }
+            var npc = Character("Personnage", character);
+            Attach(root, npc, new Vector3(0f, 0f, -0.75f), 0f);
+            var merchant = root.AddComponent<Merchant>();
+            var so = new SerializedObject(merchant);
+            so.FindProperty("kind").enumValueIndex = (int)kind;
+            so.FindProperty("cell").vector2IntValue = kind == ShopScreen.Kind.Cartographer ? CartographerCell : WitchCell;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return root;
+        }
+
+        /// <summary>
+        /// Petite flamme blanche (bougie, braises sous la marmite) et sa lumière qui vacille : le
+        /// marchand se lit dans la nuit du camp.
+        /// </summary>
+        static void StallLight(GameObject root, Vector3 position, float flameSize, float intensity, float range)
+        {
+            var flame = AssetDatabase.LoadAssetAtPath<Material>(PrototypeBuilder.MaterialDir + "/M_Flamme.mat");
+            var f = PrototypeBuilder.Primitive("Flamme", PrimitiveType.Sphere, flame, Vector3.zero, Quaternion.identity, new Vector3(flameSize, flameSize * 1.6f, flameSize));
+            foreach (var r in f.GetComponentsInChildren<MeshRenderer>())
+                r.shadowCastingMode = ShadowCastingMode.Off;
+            Attach(root, f, position, 0f);
+            var lightGo = new GameObject("Lumière");
+            Attach(root, lightGo, position + Vector3.up * 0.25f, 0f);
+            var light = lightGo.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = new Color(1f, 0.97f, 0.92f);
+            light.intensity = intensity;
+            light.range = range;
+            light.shadows = LightShadows.Hard;
+            lightGo.AddComponent<TorchFlicker>();
+        }
+
+        static void Attach(GameObject parent, GameObject child, Vector3 position, float yaw)
+        {
+            child.transform.SetParent(parent.transform, false);
+            child.transform.localPosition = position;
+            child.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+        }
+
+        /// <summary>Hauteur du dessus d'une pièce (pour poser des objets dessus).</summary>
+        static float TopOf(Transform piece)
+        {
+            var renderers = piece != null ? piece.GetComponentsInChildren<Renderer>() : new Renderer[0];
+            if (renderers.Length == 0)
+                return 0.8f;
+            var top = renderers[0].bounds.max.y;
+            foreach (var r in renderers)
+                top = Mathf.Max(top, r.bounds.max.y);
+            return top;
+        }
+
+        /// <summary>
+        /// Un personnage Synty : le prefab du pack déballé, sans les autres personnages cachés ni
+        /// l'Animator (pas d'animation), avec <see cref="NpcPose"/>. Vide si le pack manque.
+        /// </summary>
+        static GameObject Character(string name, string model)
+        {
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>(FindModel(model, "PolygonFantasyCharacters"));
+            if (source == null)
+            {
+                Debug.LogWarning("Deckscent : personnage " + model + " introuvable (pack Synty non importé ?).");
+                return new GameObject(name);
+            }
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(source);
+            PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            go.name = name;
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+                if (!r.gameObject.activeSelf)
+                    Object.DestroyImmediate(r.gameObject);
+            foreach (var a in go.GetComponentsInChildren<Animator>(true))
+                Object.DestroyImmediate(a);
+            go.AddComponent<NpcPose>();
+            return go;
+        }
+
         static GameObject BuildEntrance()
         {
             var root = new GameObject("EntreeDuDonjon");
@@ -293,6 +401,9 @@ namespace Deckscent.Editor
             Place(props, "Puits", new Vector2Int(7, 2), 0f);
             Place(props, "Charrette", new Vector2Int(7, 5), -30f);
             Place(props, "EpeeDansLaPierre", new Vector2Int(2, 5), 200f);
+            // Les marchands : l'étal face au joueur qui arrive du feu (cartographe à l'est, sorcière à l'ouest).
+            Place(props, "EtalCartographe", CartographerCell, 270f);
+            Place(props, "EtalSorciere", WitchCell, 90f);
 
             // Décor de passage, contre les murets (décalé vers le bord de sa case).
             PlaceFree(props, "TorchePieu", maze.CellToWorld(new Vector2Int(3, 2)) + new Vector3(-0.6f, 0f, 1.0f), 0f);
@@ -320,6 +431,8 @@ namespace Deckscent.Editor
             PauseBuilder.AddToScene(scene);
             BuildConfirmPrefab();
             PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(ConfirmPath), scene);
+            BuildShopPrefab();
+            PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(ShopPath), scene);
             var player = (GameObject)PrefabUtility.InstantiatePrefab(PrototypeBuilder.Load(PrototypeBuilder.PrefabDir + "/Player.prefab"), scene);
             var pso = new SerializedObject(player.GetComponent<PlayerController>());
             pso.FindProperty("maze").objectReferenceValue = maze;
@@ -338,7 +451,7 @@ namespace Deckscent.Editor
         {
             var group = new GameObject("Herbes").transform;
             group.SetParent(parent, false);
-            var taken = new HashSet<Vector2Int> { FireCell, EntranceCell, new Vector2Int(1, 2), new Vector2Int(1, 4), new Vector2Int(7, 2), new Vector2Int(7, 5), new Vector2Int(2, 5) };
+            var taken = new HashSet<Vector2Int> { FireCell, EntranceCell, new Vector2Int(1, 2), new Vector2Int(1, 4), new Vector2Int(7, 2), new Vector2Int(7, 5), new Vector2Int(2, 5), CartographerCell, WitchCell };
             var rng = new System.Random(5);
             var size = maze.GridSize;
             for (var y = 0; y < size.y; y++)
@@ -358,6 +471,24 @@ namespace Deckscent.Editor
                     PlaceFree(group, name, pos, (float)rng.NextDouble() * 360f, 0.8f + (float)rng.NextDouble() * 0.5f);
                 }
             }
+        }
+
+        public const string ShopPath = PrototypeBuilder.PrefabDir + "/UI/Boutique.prefab";
+
+        /// <summary>Boutique du camp (cartographe, sorcière) : canvas au-dessus du jeu, sous la pause.</summary>
+        public static void BuildShopPrefab()
+        {
+            var root = LevelUpBuilder.OverlayRoot("Boutique", 165, out var ink, out var texts);
+            var screen = root.AddComponent<ShopScreen>();
+            var so = new SerializedObject(screen);
+            so.FindProperty("ink").objectReferenceValue = ink;
+            so.FindProperty("texts").objectReferenceValue = texts;
+            so.FindProperty("navigate").objectReferenceValue = PrototypeBuilder.ActionReference("UI", "Navigate");
+            so.FindProperty("submit").objectReferenceValue = PrototypeBuilder.ActionReference("UI", "Submit");
+            so.FindProperty("cancel").objectReferenceValue = PrototypeBuilder.ActionReference("UI", "Cancel");
+            so.ApplyModifiedPropertiesWithoutUndo();
+            PrefabUtility.SaveAsPrefabAsset(root, ShopPath);
+            Object.DestroyImmediate(root);
         }
 
         public const string ConfirmPath = PrototypeBuilder.PrefabDir + "/UI/Confirmation.prefab";

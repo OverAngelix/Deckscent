@@ -109,6 +109,66 @@ namespace Deckscent.Tests
             Assert.That(_player.Cell, Is.EqualTo(front), "on n'avance pas sur la case de la grotte");
         }
 
+        /// <summary>Pose le joueur sur une case, tourné dans la direction `facing` (0 nord, 1 est…).</summary>
+        void PutPlayer(Vector2Int cell, int facing)
+        {
+            typeof(PlayerController).GetProperty("Cell").SetValue(_player, cell);
+            typeof(PlayerController).GetProperty("Facing").SetValue(_player, facing);
+            _player.transform.SetPositionAndRotation(_maze.CellToWorld(cell), Quaternion.Euler(0f, Grid.Yaw(facing), 0f));
+        }
+
+        [UnityTest]
+        public IEnumerator LeCartographeVendLesSallesContreLOrDuCamp()
+        {
+            Progression.Reset();
+            yield return LoadCamp();
+            var cartographer = System.Array.Find(Object.FindObjectsByType<Merchant>(FindObjectsSortMode.None), m => m.Kind == ShopScreen.Kind.Cartographer);
+            Assert.That(cartographer, Is.Not.Null, "le cartographe est au camp");
+            var shop = Object.FindAnyObjectByType<ShopScreen>();
+
+            // Avancer vers son étal (depuis l'ouest) ouvre sa boutique.
+            PutPlayer(cartographer.Cell + Vector2Int.left, 1);
+            Press(_keyboard.wKey); // avancer (tourné vers l'est, vers l'étal)
+            yield return null;
+            yield return null;
+            Release(_keyboard.wKey);
+            var timeout = Time.realtimeSinceStartup + 2f;
+            while (!shop.IsOpen && Time.realtimeSinceStartup < timeout)
+                yield return null;
+            Assert.That(shop.IsOpen, Is.True, "la boutique s'ouvre");
+            Assert.That(shop.Current, Is.EqualTo(ShopScreen.Kind.Cartographer));
+            Assert.That(Time.timeScale, Is.Zero, "le jeu est en pause");
+
+            // Sans or, rien ne s'achète ; avec, la salle est débloquée et l'or débité.
+            Assert.That(shop.Buy(0), Is.False);
+            var shape = HubCatalog.Current.rooms[0].shape;
+            Progression.AddGold(HubCatalog.Current.rooms[0].price + 5);
+            Assert.That(shop.Buy(0), Is.True);
+            Assert.That(Progression.IsRoomUnlocked(shape), Is.True);
+            Assert.That(Progression.Gold, Is.EqualTo(5));
+            shop.Close();
+            Assert.That(Time.timeScale, Is.EqualTo(1f));
+            Progression.Reset();
+        }
+
+        [UnityTest]
+        public IEnumerator LesAmeliorationsDeLaSorcierePartentAvecLeJoueur()
+        {
+            Progression.Reset();
+            Progression.SetUpgradeLevel(PermanentUpgrade.Health, 2); // +4 PV max
+            Progression.SetUpgradeLevel(PermanentUpgrade.Attack, 1); // +1 ATQ
+#if UNITY_EDITOR
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
+                "Assets/Scenes/Tests/Test_Labyrinthe.unity", new LoadSceneParameters(LoadSceneMode.Single));
+#endif
+            yield return null;
+            var player = Object.FindAnyObjectByType<PlayerController>();
+            Assert.That(player.MaxHealth, Is.EqualTo(14), "10 PV + 2 paliers de +2");
+            Assert.That(player.Health, Is.EqualTo(14), "on part à fond");
+            Assert.That(player.Attack, Is.EqualTo(2), "ATQ 1 + 1");
+            Progression.Reset();
+        }
+
         [UnityTest]
         public IEnumerator EnQuittantLeCampLeDonjonRetrouveSonNoir()
         {

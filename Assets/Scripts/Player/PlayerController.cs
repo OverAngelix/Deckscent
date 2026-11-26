@@ -133,6 +133,11 @@ namespace Deckscent
 
         void Awake()
         {
+            // Améliorations permanentes achetées au camp (chez la sorcière).
+            var catalog = HubCatalog.Current;
+            maxHealth += catalog.Bonus(PermanentUpgrade.Health);
+            attack += catalog.Bonus(PermanentUpgrade.Attack);
+            defense += catalog.Bonus(PermanentUpgrade.Defense);
             Health = maxHealth;
             Gold.KeptShare = goldKeptOnDeath;
             if (sounds == null)

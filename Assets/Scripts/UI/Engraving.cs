@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace Deckscent
 {
@@ -125,6 +125,71 @@ namespace Deckscent
                 pts[k + 1] = body + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * s * 0.55f;
             }
             c.Polygon(pts, color);
+        }
+
+        /// <summary>Épée (ATQ), écu (DÉF) ou cœur (vie), gravés à la plume (écran de niveau, sorcière du camp).</summary>
+        public static void BonusIcon(InkCanvas ink, LevelBonus bonus, Vector2 c, float s, Color color, Color paperColor)
+        {
+            switch (bonus)
+            {
+                case LevelBonus.Attack:
+                    // Épée droite, pointe en haut : pointe, lame à gouttière, garde à losanges, poignée filetée, pommeau.
+                    // (Polygones dans le sens des aiguilles d'une montre à l'écran, sinon ils ne sont pas tracés.)
+                    var bladeW = s * 0.36f;
+                    var tipY = c.y - s * 1.05f;
+                    var tipBase = c.y - s * 0.72f;
+                    var guardY = c.y + s * 0.42f;
+                    ink.Triangle(new Vector2(c.x, tipY), new Vector2(c.x + bladeW * 0.5f, tipBase), new Vector2(c.x - bladeW * 0.5f, tipBase), color);
+                    ink.Rect(new Rect(c.x - bladeW * 0.5f, tipBase - 0.5f, bladeW, guardY - tipBase + 0.5f), color);
+                    ink.Line(new Vector2(c.x, tipBase + s * 0.05f), new Vector2(c.x, guardY - s * 0.08f), paperColor, 1.2f);
+                    var guardW = s * 1.15f;
+                    ink.Rect(new Rect(c.x - guardW * 0.5f, guardY, guardW, s * 0.13f), color);
+                    Engraving.Diamond(ink, new Vector2(c.x - guardW * 0.5f, guardY + s * 0.065f), s * 0.12f, color);
+                    Engraving.Diamond(ink, new Vector2(c.x + guardW * 0.5f, guardY + s * 0.065f), s * 0.12f, color);
+                    var gripTop = guardY + s * 0.13f;
+                    var gripH = s * 0.4f;
+                    var grip = new Rect(c.x - s * 0.1f, gripTop, s * 0.2f, gripH);
+                    ink.Rect(grip, color);
+                    for (var k = 1; k < 4; k++)
+                        ink.Line(new Vector2(grip.x, gripTop + gripH * k / 4f), new Vector2(grip.xMax, gripTop + gripH * k / 4f), paperColor, 1f);
+                    ink.Circle(new Vector2(c.x, gripTop + gripH + s * 0.1f), s * 0.13f, color);
+                    break;
+                case LevelBonus.Defense:
+                    // Écu : haut droit, pointe en bas, bande au milieu.
+                    var shield = new[]
+                    {
+                        c + new Vector2(-s * 0.7f, -s * 0.75f), c + new Vector2(s * 0.7f, -s * 0.75f),
+                        c + new Vector2(s * 0.7f, s * 0.05f), c + new Vector2(0f, s * 0.85f), c + new Vector2(-s * 0.7f, s * 0.05f),
+                    };
+                    ink.HatchPolygon(shield, 4f, color, 1f);
+                    ink.Polyline(shield, color, 2.5f, true);
+                    ink.Line(c + new Vector2(0f, -s * 0.75f), c + new Vector2(0f, s * 0.85f), color, 2f);
+                    break;
+                default:
+                    // Cœur : deux lobes et une pointe.
+                    var lobe = s * 0.38f;
+                    ink.Circle(c + new Vector2(-lobe * 0.95f, -s * 0.2f), lobe, color);
+                    ink.Circle(c + new Vector2(lobe * 0.95f, -s * 0.2f), lobe, color);
+                    ink.Polygon(new[]
+                    {
+                        c + new Vector2(-lobe * 1.9f, -s * 0.08f), c + new Vector2(lobe * 1.9f, -s * 0.08f), c + new Vector2(0f, s * 0.8f),
+                    }, color);
+                    break;
+            }
+        }
+
+        /// <summary>Deux cartes gravées l'une sur l'autre (la main, chez la sorcière).</summary>
+        public static void HandIcon(InkCanvas ink, Vector2 c, float s, Color color, Color paperColor)
+        {
+            var size = new Vector2(s * 0.95f, s * 1.4f);
+            var back = new Rect(c.x - size.x * 0.85f, c.y - size.y * 0.6f, size.x, size.y);
+            var front = new Rect(c.x - size.x * 0.15f, c.y - size.y * 0.4f, size.x, size.y);
+            ink.Rect(back, paperColor);
+            ink.Hatch(back, 3f, color, 1f);
+            ink.RectOutline(back, color, 2f);
+            ink.Rect(front, paperColor);
+            ink.RectOutline(front, color, 2.5f);
+            Diamond(ink, front.center, s * 0.22f, color);
         }
 
         /// <summary>Pièce d'or : disque doré cerné d'encre, un filet intérieur et un reflet.</summary>

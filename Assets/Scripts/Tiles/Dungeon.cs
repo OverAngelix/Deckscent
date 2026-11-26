@@ -159,7 +159,12 @@ namespace Deckscent
             foreach (var pos in Board.TilePositions)
                 if (Board.GetTile(pos).IsRoom)
                     rooms.Add(Board.GetTile(pos));
-            Deck = new TileDeck(deck, floorSeed, rooms.Count);
+            // En jeu, les salles verrouillées au camp ne sortent pas (sauf le donjon de démo, qui
+            // les montre toutes), et la main grandit avec l'amélioration de la sorcière.
+            var catalog = Application.isPlaying && !demo ? HubCatalog.Current : null;
+            Deck = new TileDeck(deck, floorSeed, rooms.Count,
+                catalog != null ? catalog.IsRoomAvailable : (System.Func<string, bool>)null,
+                catalog != null ? catalog.Bonus(PermanentUpgrade.Hand) : 0);
             // Plafond de salles par étage : la pioche compte celles qu'on pose (pas l'antre du boss).
             Board.TilePlaced += (_, card) =>
             {

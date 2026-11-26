@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -102,14 +102,25 @@ namespace Deckscent
         public int RoomsOnFloor => RoomsPlaced + Hand.Count(c => c.IsRoom);
 
         readonly System.Random _rng;
+        readonly Func<string, bool> _allowShape;
+        readonly int _extraHand;
+
+        /// <summary>Cartes en main : celles des réglages, plus les améliorations du camp.</summary>
+        public int HandSize => Settings.handSize + _extraHand;
+        /// <summary>Taille maximale de la main (butin d'un coffre), elle aussi agrandie par le camp.</summary>
+        public int MaxHandSize => Settings.maxHandSize + _extraHand;
 
         /// <param name="roomsPlaced">Salles déjà sur le plateau (plafond de l'étage).</param>
-        public TileDeck(DeckSettings settings, int seed = 0, int roomsPlaced = 0)
+        /// <param name="allowShape">Formes qui peuvent sortir (salles débloquées au camp). Null : toutes.</param>
+        /// <param name="extraHand">Cartes en main en plus (amélioration du camp).</param>
+        public TileDeck(DeckSettings settings, int seed = 0, int roomsPlaced = 0, Func<string, bool> allowShape = null, int extraHand = 0)
         {
             Settings = settings ?? new DeckSettings();
             RoomsPlaced = roomsPlaced;
+            _allowShape = allowShape;
+            _extraHand = Mathf.Max(0, extraHand);
             _rng = seed != 0 ? new System.Random(seed) : new System.Random();
-            while (Hand.Count < Settings.handSize)
+            while (Hand.Count < HandSize)
                 Hand.Add(DrawCard());
         }
 
@@ -121,7 +132,7 @@ namespace Deckscent
         {
             // Une salle seulement de temps en temps, et jamais au-delà du plafond de l'étage.
             var room = RoomsOnFloor < Settings.maxRoomsPerFloor && _rng.NextDouble() < Settings.roomChance;
-            var shape = room ? Weighted(Settings.roomWeights, "salle") : Weighted(Settings.corridorWeights, "couloir");
+            var shape = room ? Weighted(Settings.roomWeights, "salle", _allowShape) : Weighted(Settings.corridorWeights, "couloir");
             if (!TileCard.HasShape(shape))
             {
                 Debug.LogWarning("Pioche : forme inconnue « " + shape + " », couloir à la place.");
@@ -145,7 +156,7 @@ namespace Deckscent
         /// <summary>Ajoute une carte à la main (butin d'un coffre). Faux si la main est pleine.</summary>
         public bool AddCard()
         {
-            if (Hand.Count >= Settings.maxHandSize)
+            if (Hand.Count >= MaxHandSize)
                 return false;
             Hand.Add(DrawCard());
             HandChanged?.Invoke();
@@ -164,17 +175,19 @@ namespace Deckscent
             HandChanged?.Invoke();
         }
 
-        string Weighted(List<Weight> weights, string fallback)
+        /// <summary>Tirage pondéré ; `allow` écarte des clés (salles pas encore débloquées).</summary>
+        string Weighted(List<Weight> weights, string fallback, Func<string, bool> allow = null)
         {
             var total = 0f;
             foreach (var w in weights)
-                total += Mathf.Max(w.weight, 0f);
+                if (allow == null || allow(w.key))
+                    total += Mathf.Max(w.weight, 0f);
             if (total <= 0f)
                 return fallback;
             var roll = (float)_rng.NextDouble() * total;
             foreach (var w in weights)
             {
-                if (w.weight <= 0f)
+                if (w.weight <= 0f || (allow != null && !allow(w.key)))
                     continue;
                 roll -= w.weight;
                 if (roll <= 0f)

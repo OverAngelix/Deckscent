@@ -16,7 +16,7 @@ Le camp à la surface, d'où part l'expédition et où l'on revient (GDD §7, [t
 - Au **centre**, le **feu de camp** : la lumière du camp. Le joueur part juste au sud, tourné vers la grotte.
 - Autour : tente, séchoir, épée dans la pierre, puits, charrette, caisses et tonneaux, tas de bûches, quelques touffes d'herbe et des fleurs (clairsemées, retour de l'utilisateur).
 - Fermé par des **murets** bas et une clôture : on voit par-dessus la **forêt** de pins et d'arbres morts, la cabane, le chariot brisé, des tombes et les collines.
-- **Étape (b), à venir** : le cartographe et ses déblocages (salles, améliorations permanentes).
+- Deux **marchands** : le **cartographe** (à l'est du feu) vend les salles, la **sorcière** (à l'ouest) les améliorations permanentes. Voir [hub.md](hub.md).
 
 ## Enchaînement
 

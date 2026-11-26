@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ddb791860832b53449d576bd1d29f0a5, type: 3}
+  m_Name: Catalogue
+  m_EditorClassIdentifier: Deckscent::Deckscent.HubCatalog
+  rooms:
+  - shape: longue_galerie
+    price: 40
+  - shape: salle_t
+    price: 40
+  - shape: salle_z
+    price: 40
+  - shape: salle_u
+    price: 60
+  - shape: salle_croix
+    price: 60
+  - shape: grande_salle
+    price: 90
+  - shape: salle_piliers
+    price: 120
+  - shape: crypte
+    price: 150
+  upgrades:
+  - kind: 0
+    gain: 2
+    prices: 1e0000003c0000006400000096000000dc000000
+  - kind: 1
+    gain: 1
+    prices: 50000000a000000018010000
+  - kind: 2
+    gain: 1
+    prices: 50000000a000000018010000
+  - kind: 3
+    gain: 1
+    prices: 78000000fa000000
