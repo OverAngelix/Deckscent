@@ -142,6 +142,18 @@ namespace Deckscent.Editor
             return root;
         }
 
+        /// <summary>Une AudioSource qui joue tout de suite, sur la piste `track` du mixer (Musique, Effets).</summary>
+        static AudioSource AudioSource(GameObject go, string track)
+        {
+            var source = go.AddComponent<AudioSource>();
+            source.playOnAwake = true;
+            source.loop = true;
+            var mixer = Resources.Load<UnityEngine.Audio.AudioMixer>("Mixage");
+            if (mixer != null)
+                source.outputAudioMixerGroup = mixer.FindMatchingGroups(track)[0];
+            return source;
+        }
+
         /// <summary>Torche plantée dans le sol (pieu Synty), avec sa flamme et sa lumière.</summary>
         static GameObject BuildStandingTorch(Material flame)
         {
@@ -423,6 +435,11 @@ namespace Deckscent.Editor
             moon.intensity = 0.35f;
             moon.shadows = LightShadows.Hard;
             moonGo.transform.rotation = Quaternion.LookRotation(-SkyDirection(-35f, 24f));
+            // Ambiance de nuit (vent, grillons, chouette, hurlement lointain) : au camp, pas de musique.
+            var ambience = new GameObject("Ambiance");
+            AudioSource(ambience, "Musique").spatialBlend = 0f;
+            ambience.AddComponent<CampAmbience>();
+
             var sky = new GameObject("Ciel").AddComponent<CampSky>();
             var skySo = new SerializedObject(sky);
             skySo.FindProperty("moonLight").objectReferenceValue = moon;

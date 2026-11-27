@@ -18,6 +18,10 @@ Le camp à la surface, d'où part l'expédition et où l'on revient (GDD §7, [t
 - Fermé par des **murets** bas et une clôture : on voit par-dessus la **forêt** de pins et d'arbres morts, la cabane, le chariot brisé, des tombes et les collines.
 - Deux **marchands** : le **cartographe** (à l'est du feu) vend les salles, la **sorcière** (à l'ouest) les améliorations permanentes. Voir [hub.md](hub.md).
 
+## Son
+
+Pas de musique au camp : une **ambiance de nuit** (vent, grillons, chouette, un hurlement lointain de temps en temps). Le feu de camp est muet (crépitement synthétisé refusé). Voir [sons.md](sons.md#lambiance-du-camp).
+
 ## Enchaînement
 
 Titre → « Descendre » → **camp** → grotte → donjon. La mort (« retour au camp ») et la remontée ramènent au **camp** ; le menu pause garde « retour au menu ».

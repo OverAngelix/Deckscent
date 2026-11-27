@@ -109,6 +109,7 @@ Assets/Resources/Mixage.mixer          Mixer : Master (Général) > Musique, Eff
 Assets/Scripts/Audio/MusicDirector.cs  Chef d'orchestre de la musique du donjon (menace, combat, coffre, boss) ; DungeonMusic.cs = le musicien
 Assets/Scripts/Audio/AdventureSynth.cs Synthé du morceau à couches (testable hors Play mode) ; prefab Audio/MusiqueDonjon (MusicBuilder.cs)
 docs/musique.md                        Doc de la musique du donjon
+Assets/Scripts/Audio/CampAmbience.cs   Ambiance de nuit du camp (vent, grillons, chouette, hurlement) ; le feu reste muet (crépitement synthétisé refusé) ; docs/sons.md
 Assets/Scripts/Audio/SoundBank.cs      Effets sonores synthétisés (pas, attaque, coup reçu, slurp, pics) ; SoundEmitter.cs les joue sur la piste Effets
 docs/sons.md                           Doc des pistes, des volumes et des effets sonores
 Assets/Scripts/Mission/Mission.cs      Mission de l'étage : objectifs tirés au hasard (MissionSettings dans l'inspecteur du Donjon), Dungeon.Mission

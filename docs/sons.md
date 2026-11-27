@@ -49,6 +49,15 @@ Une attaque s'entend donc en deux temps : le slurp ou les pics, puis le coup re�
 - **Le joueur, le slime et la dalle** appellent `sounds.Play(SoundBank.Attack, attackVolume)` au bon moment (début d'animation, `TakeDamage`, sortie des pics dans `SpikeTrap.SetState`).
 - Son **à plat** pour le joueur (`Spatial Blend` 0), **en 3D** pour les slimes et les dalles (1, atténuation linéaire de 3 à 24 m) : on entend d'où vient l'attaque.
 
+## L'ambiance du camp
+
+Au camp, **pas de musique** : une ambiance de nuit, plus « nature » (choix de l'utilisateur, 2026-11-27), synthétisée comme le reste.
+
+- **`CampAmbience`** (objet « Ambiance » de la scène Camp, piste **Musique**, en 2D) : le **vent** dans les arbres, qui enfle et retombe par rafales ; trois **grillons** en trilles irrégulières (note aiguë hachée en impulsions, puis silences) ; une **chouette** (« hou… hou-hou », toutes les 14 à 32 s) ; rarement, un **hurlement** lointain (45 à 100 s), avec un écho. Volumes et rythmes réglables dans l'inspecteur.
+- **Le feu de camp est muet** : deux crépitements synthétisés ont été essayés (souffle et bouffées de bruit, puis claquements résonants) et **refusés** par l'utilisateur (« le crépitement lui-même ne va pas »). Ne pas en remettre sans lui demander ; un vrai enregistrement de feu pourrait le remplacer un jour.
+
+Ajoutée par *Deckscent > Construire le camp*.
+
 ## Changer un son
 
 - **Le régler** : le volume dans l'inspecteur du prefab (`Player`, `Slime`), la variation de hauteur sur son `SoundEmitter`. Le timbre : les nombres dans la fonction du son, dans `SoundBank` (fréquences, durées, filtres), avec des commentaires.
