@@ -114,7 +114,7 @@ namespace Deckscent.Tests
         {
             typeof(Dungeon).GetProperty("Floor").SetValue(_dungeon, floor);
             yield return CompleteMission();
-            GridEntity.AllOf<Werewolf>().Single().TakeDamage(999);
+            GridEntity.AllOf<Boss>().Single().TakeDamage(999);
             yield return new WaitForSeconds(1.6f);
         }
 

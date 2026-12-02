@@ -29,9 +29,15 @@ Master            ← option « Général »         (paramètre exposé VolumeG
 | **Coup reçu** (impact sourd) | chaque fois que le joueur perd des PV, monstre ou piège (`PlayerController.TakeDamage`) | `Hit Volume` du joueur, 0,8 |
 | **Slurp** | quand un slime attaque | `Slurp Volume` du slime, 0,9 |
 | **Pics** (raclement + tintement métallique) | quand les pics d'une dalle sortent, qu'on soit dessus ou non (pas à l'alerte) | `Spikes Volume` de la dalle, 0,7 |
-| **Hurlement** (voix nasale qui monte d'une quinte, tient puis retombe, 2,2 s) | l'antre du boss apparaît (entendu partout, 0,7), réveil du loup-garou, appel des louveteaux, sa mort (plus bas) | 1 (0,6 à la mort) |
+| **Hurlement** (voix nasale qui monte d'une quinte, tient puis retombe, 2,2 s) | l'antre du loup-garou apparaît (entendu partout, 0,7), réveil du loup-garou, appel des louveteaux, sa mort (plus bas) | 1 (0,6 à la mort) |
 | **Grognement** (grondement grave et rugueux, 0,7 s) | le loup-garou arme son coup ou se ramasse pour charger ; morsure d'un louveteau | 0,8 à 1 (0,5 louveteau) |
 | **Escalier** (dalle de pierre qui glisse, 1,2 s) | le sol s'effondre sur l'escalier à la mort du boss | 1 |
+| **Rugissement du golem** (rocailleux : voix de pierre très grave et irrégulière, noyée dans un broyage de roche, chocs de pierre et frottement, 1,8 s) | son antre apparaît (entendu partout, 0,7), réveil et fusion du golem élémentaire, sa mort (plus bas) | 1 (0,6 à la mort) |
+| **Onde de choc** (coup sourd qui plonge de 90 à 35 Hz, puis des cailloux, 1,3 s) | le golem abat ses poings, s'effondre ; réception du bond du Slayer | 0,55 à 1 |
+| **Souffle** (bruit qui enfle et retombe, 0,45 s) | coup de poing et rocher jeté du golem | 0,8 à 1 |
+| **Cri de guerre** (grognement d'homme : voix grave et râpeuse qui sort de la gorge serrée, « rrr-oah », 1,1 s) | son antre apparaît (entendu partout, 0,7), réveil et frénésie du Slayer, sa mort (plus bas) | 1 (0,5 à la mort) |
+| **Lame** (sifflement aigu et rapide, 0,25 s) | taille, moulinet, bond et riposte du Slayer | 0,7 à 1 |
+| **Parade** (métal qui sonne, partiels de cloche, 0,8 s) | le Slayer se met en garde (doux), pare un coup (fort), tombe | 0,35 à 1 |
 | **Casse** (claquement puis éclats qui tintent, 0,6 s) | un vase ou une caisse se brise | 0,9 |
 | **Gorgées** (trois « glouc », 0,7 s) | le joueur boit à une fontaine (retirée pour le moment) | 0,8 |
 

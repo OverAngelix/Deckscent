@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 
 namespace Deckscent
@@ -17,7 +17,7 @@ namespace Deckscent
         const float Tau = Mathf.PI * 2f;
 
         static AudioClip[] _steps;
-        static AudioClip _attack, _slurp, _spikes, _hit, _howl, _growl, _stairs, _shatter, _drink;
+        static AudioClip _attack, _slurp, _spikes, _hit, _howl, _growl, _stairs, _shatter, _drink, _golemRoar, _golemSlam, _rockThrow, _slayerCry, _bladeSwish, _clang;
 
         /// <summary>Quatre variantes de pas sur la pierre (tirer au hasard pour ne pas répéter le même son).</summary>
         public static AudioClip[] Steps => _steps != null && _steps[0] != null ? _steps : _steps = new[] { Step(1), Step(2), Step(3), Step(4) };
@@ -51,6 +51,24 @@ namespace Deckscent
 
         /// <summary>Le joueur boit à une fontaine : quelques gorgées d'eau (bulles qui montent).</summary>
         public static AudioClip Drink => Keep(ref _drink, MakeDrink);
+
+        /// <summary>Le rugissement du golem (réveil, fusion) : une voix de pierre très grave, noyée dans un broyage de roche.</summary>
+        public static AudioClip GolemRoar => Keep(ref _golemRoar, MakeGolemRoar);
+
+        /// <summary>L'onde de choc du golem (et la réception du bond du Slayer) : un coup sourd énorme, puis des cailloux.</summary>
+        public static AudioClip GolemSlam => Keep(ref _golemSlam, MakeGolemSlam);
+
+        /// <summary>Un poing ou un rocher qui fend l'air : un souffle grave qui passe.</summary>
+        public static AudioClip RockThrow => Keep(ref _rockThrow, MakeRockThrow);
+
+        /// <summary>Le cri de guerre du Slayer (réveil, frénésie, antre) : un grognement d'homme, grave et râpeux.</summary>
+        public static AudioClip SlayerCry => Keep(ref _slayerCry, MakeSlayerCry);
+
+        /// <summary>La lame du Slayer qui fend l'air : un sifflement aigu et rapide.</summary>
+        public static AudioClip BladeSwish => Keep(ref _bladeSwish, MakeBladeSwish);
+
+        /// <summary>Parade : le choc de deux lames, métal qui sonne.</summary>
+        public static AudioClip Clang => Keep(ref _clang, MakeClang);
 
         /// <summary>
         /// Le clip gardé, ou un neuf s'il n'existe pas ou a été détruit (un clip fait en Play mode
@@ -174,6 +192,213 @@ namespace Deckscent
                 data[i] = Mathf.Sin(Tau * phase) * Contact(local, 0.06f);
             }
             return Make("Gorgées", data);
+        }
+
+        /// <summary>
+        /// Rugissement du golem, **rocailleux** (demande de l'utilisateur) : une voix de pierre très grave
+        /// (impulsions de glotte à 40-55 Hz, irrégulières, à travers des formants « o » → « a » qui
+        /// s'ouvrent), noyée dans un **broyage de roche** : des centaines de petits chocs de pierre
+        /// (grains brefs, hauteurs au hasard) dont la densité suit la voix, et des cailloux qui
+        /// tombent à la fin, 1,8 s.
+        /// </summary>
+        static AudioClip MakeGolemRoar()
+        {
+            var rng = new System.Random(41);
+            const float duration = 1.8f;
+            var data = new float[(int)(duration * Rate)];
+            float phase = 0f, prevGlottis = 0f, l1 = 0f, b1 = 0f, l2 = 0f, b2 = 0f, gl = 0f, gb = 0f;
+            var period = 1f / 45f;
+            // Grains de roche : chocs brefs (sinus amortis), jusqu'à 48 à la fois.
+            var grains = new (float start, float freq, float amp, float decay)[48];
+            var next = 0;
+            for (var k = 0; k < grains.Length; k++)
+                grains[k] = (-1f, 0f, 0f, 1f);
+            for (var i = 0; i < data.Length; i++)
+            {
+                var t = (float)i / Rate;
+                var u = t / duration;
+                var open = Mathf.Sin(Mathf.PI * Mathf.Min(1f, u * 1.3f));
+                var env = Mathf.Clamp01(t / 0.25f) * Mathf.Clamp01((duration - t) / 0.55f);
+
+                // Voix : une glotte de pierre, lente et irrégulière (chaque période tirée à ±15 %).
+                phase += 1f / (period * Rate);
+                if (phase >= 1f)
+                {
+                    phase -= 1f;
+                    period = 1f / (Mathf.Lerp(40f, 55f, open) * (0.85f + 0.3f * (float)rng.NextDouble()));
+                }
+                var glottis = phase < 0.5f ? Mathf.Sin(Mathf.PI * phase / 0.5f) : 0f;
+                glottis *= glottis;
+                var pulse = (glottis - prevGlottis) * 20f; // la fermeture brusque donne le grain
+                prevGlottis = glottis;
+                Filter(pulse, Mathf.Lerp(250f, 450f, open), 0.25f, ref l1, ref b1);
+                Filter(pulse, Mathf.Lerp(600f, 950f, open), 0.3f, ref l2, ref b2);
+                var voice = (b1 + b2 * 0.6f + l1 * 0.4f) * open;
+
+                // Broyage : des chocs de pierre d'autant plus serrés que la voix est forte.
+                var density = 0.004f + 0.02f * open * env;
+                if (rng.NextDouble() < density)
+                {
+                    var big = rng.NextDouble() < 0.15;
+                    grains[next] = (t, big ? 120f + (float)rng.NextDouble() * 200f : 300f + (float)rng.NextDouble() * 1500f,
+                        big ? 1.2f : 0.25f + (float)rng.NextDouble() * 0.5f, big ? 0.03f : 0.004f + (float)rng.NextDouble() * 0.01f);
+                    next = (next + 1) % grains.Length;
+                }
+                var grind = 0f;
+                foreach (var (start, freq, amp, decay) in grains)
+                {
+                    if (start < 0f || t < start)
+                        continue;
+                    var age = t - start;
+                    if (age < decay * 6f)
+                        grind += Mathf.Sin(Tau * freq * age) * Mathf.Exp(-age / decay) * amp;
+                }
+                // Un frottement grave sous les chocs (pierre contre pierre).
+                var noise = (float)rng.NextDouble() * 2f - 1f;
+                Filter(noise, 140f + 60f * open, 0.5f, ref gl, ref gb);
+                var scrape = gb * (0.6f + 0.4f * Mathf.Abs(Mathf.Sin(Tau * 9f * t)));
+
+                data[i] = (float)Math.Tanh((voice * 1.5f + scrape * 1.5f) * env * 2f) * 0.8f + grind * 0.35f;
+            }
+            return Make("Rugissement du golem", data);
+        }
+
+        /// <summary>Onde de choc : un coup sourd (sinus qui plonge de 90 à 35 Hz), un claquement, puis des cailloux qui retombent, 1,3 s.</summary>
+        static AudioClip MakeGolemSlam()
+        {
+            var rng = new System.Random(43);
+            const float duration = 1.3f;
+            var data = new float[(int)(duration * Rate)];
+            float phase = 0f, low = 0f, band = 0f, cl = 0f, cb = 0f;
+            var pebbles = new (float at, float freq)[14];
+            for (var k = 0; k < pebbles.Length; k++)
+                pebbles[k] = (0.15f + (float)rng.NextDouble() * 0.8f, 600f + (float)rng.NextDouble() * 1400f);
+            for (var i = 0; i < data.Length; i++)
+            {
+                var t = (float)i / Rate;
+                phase += Mathf.Lerp(35f, 90f, Mathf.Exp(-t / 0.12f)) / Rate;
+                var boom = Mathf.Sin(Tau * phase) * Contact(t, 0.35f);
+                var noise = (float)rng.NextDouble() * 2f - 1f;
+                Filter(noise, 300f, 0.6f, ref low, ref band);
+                var crack = band * Contact(t, 0.08f) * 1.5f;
+                Filter(noise, 1400f, 0.8f, ref cl, ref cb);
+                var rubble = 0f;
+                foreach (var (at, freq) in pebbles)
+                    if (t > at)
+                        rubble += Mathf.Sin(Tau * freq * (t - at)) * Contact(t - at, 0.02f) * 0.12f;
+                data[i] = (float)Math.Tanh(boom * 1.6f + crack) + rubble + cb * Contact(t - 0.15f, 0.3f) * 0.2f;
+            }
+            return Make("Onde de choc", data);
+        }
+
+        /// <summary>Souffle : bruit dans un filtre qui monte puis redescend, en cloche, 0,45 s.</summary>
+        static AudioClip MakeRockThrow()
+        {
+            var rng = new System.Random(47);
+            const float duration = 0.45f;
+            var data = new float[(int)(duration * Rate)];
+            float low = 0f, band = 0f;
+            for (var i = 0; i < data.Length; i++)
+            {
+                var t = (float)i / Rate;
+                var u = t / duration;
+                var bell = Mathf.Sin(Mathf.PI * u);
+                var noise = (float)rng.NextDouble() * 2f - 1f;
+                Filter(noise, 180f + 520f * bell, 0.4f, ref low, ref band);
+                data[i] = (band + low * 0.3f) * bell * bell;
+            }
+            return Make("Souffle", data);
+        }
+
+        /// <summary>
+        /// Cri de guerre du Slayer : un **grognement d'homme** (retour de l'utilisateur : le cri « HAAA »
+        /// ne convenait pas). Voix grave (95 → 115 → 80 Hz) qui sort de la gorge serrée : impulsions
+        /// de glotte une sur deux plus faible (voix « doublée », râpeuse), raclement de gorge à 30 Hz,
+        /// voyelle sombre « rrr-oah » (formants bas), saturée, 1,1 s.
+        /// </summary>
+        static AudioClip MakeSlayerCry()
+        {
+            var rng = new System.Random(53);
+            const float duration = 1.1f;
+            var data = new float[(int)(duration * Rate)];
+            float phase = 0f, prevGlottis = 0f, jitter = 0f, shimmer = 1f;
+            float l1 = 0f, b1 = 0f, l2 = 0f, b2 = 0f, l3 = 0f, b3 = 0f, hl = 0f, hb = 0f;
+            var odd = false;
+            for (var i = 0; i < data.Length; i++)
+            {
+                var t = (float)i / Rate;
+                var u = t / duration;
+                // Gorge serrée : la voix gonfle (95 → 115 Hz) puis retombe en raclant (80 Hz).
+                var pitch = u < 0.3f ? Mathf.Lerp(95f, 115f, Smooth01(u / 0.3f))
+                    : Mathf.Lerp(115f, 80f, Smooth01((u - 0.3f) / 0.7f));
+                pitch *= 1f + jitter;
+                phase += pitch / Rate;
+                if (phase >= 1f)
+                {
+                    phase -= 1f;
+                    odd = !odd;
+                    jitter = ((float)rng.NextDouble() * 2f - 1f) * 0.04f;
+                    // Une impulsion sur deux plus faible : la voix se dédouble, c'est le grain du grognement.
+                    shimmer = (odd ? 0.45f : 1f) * (0.8f + 0.2f * (float)rng.NextDouble());
+                }
+                var glottis = phase < 0.55f ? 0.5f - 0.5f * Mathf.Cos(Mathf.PI * phase / 0.55f)
+                    : phase < 0.7f ? Mathf.Cos(Mathf.PI * 0.5f * (phase - 0.55f) / 0.15f) : 0f;
+                var pulse = (glottis - prevGlottis) * 8f * shimmer;
+                prevGlottis = glottis;
+                // Voyelle sombre, bouche mi-close : « o » qui s'ouvre un peu vers « a ».
+                var open = Mathf.Sin(Mathf.PI * Mathf.Min(1f, u * 1.6f));
+                Filter(pulse, Mathf.Lerp(420f, 600f, open), 0.15f, ref l1, ref b1);
+                Filter(pulse, Mathf.Lerp(850f, 1050f, open), 0.12f, ref l2, ref b2);
+                Filter(pulse, 2400f, 0.1f, ref l3, ref b3);
+                var voice = b1 + b2 * 0.6f + b3 * 0.15f + l1 * 0.3f;
+                // La gorge qui racle (30 Hz) et le souffle rauque.
+                var rattle = 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(Tau * 15f * t + 2f * Mathf.Sin(Tau * 3f * t)));
+                var noise = (float)rng.NextDouble() * 2f - 1f;
+                Filter(noise, 700f, 0.5f, ref hl, ref hb);
+                var env = Mathf.Clamp01(t / 0.06f) * Mathf.Clamp01((duration - t) / 0.35f);
+                data[i] = (float)Math.Tanh((voice * 2.2f + hb * 0.35f) * rattle * 1.8f) * env;
+            }
+            return Make("Cri de guerre", data);
+        }
+
+        /// <summary>Lame : bruit dans un filtre résonant qui balaie vite de l'aigu au médium, 0,25 s.</summary>
+        static AudioClip MakeBladeSwish()
+        {
+            var rng = new System.Random(59);
+            const float duration = 0.25f;
+            var data = new float[(int)(duration * Rate)];
+            float low = 0f, band = 0f;
+            for (var i = 0; i < data.Length; i++)
+            {
+                var t = (float)i / Rate;
+                var u = t / duration;
+                var noise = (float)rng.NextDouble() * 2f - 1f;
+                Filter(noise, Mathf.Lerp(4200f, 1400f, u), 0.18f, ref low, ref band);
+                var env = Mathf.Sin(Mathf.PI * Mathf.Pow(u, 0.6f));
+                data[i] = band * env * env;
+            }
+            return Make("Lame", data);
+        }
+
+        /// <summary>Parade : des partiels inharmoniques de métal (cloche), attaque sèche, longue queue, 0,8 s.</summary>
+        static AudioClip MakeClang()
+        {
+            var rng = new System.Random(61);
+            const float duration = 0.8f;
+            var data = new float[(int)(duration * Rate)];
+            var partials = new[] { (840f, 1f, 0.3f), (1310f, 0.7f, 0.22f), (2270f, 0.5f, 0.15f), (3150f, 0.35f, 0.1f), (4420f, 0.25f, 0.06f) };
+            float low = 0f, band = 0f;
+            for (var i = 0; i < data.Length; i++)
+            {
+                var t = (float)i / Rate;
+                var ring = 0f;
+                foreach (var (freq, level, decay) in partials)
+                    ring += Mathf.Sin(Tau * freq * t) * level * Contact(t, decay);
+                var noise = (float)rng.NextDouble() * 2f - 1f;
+                Filter(noise, 3000f, 0.5f, ref low, ref band);
+                data[i] = ring * 0.6f + band * Contact(t, 0.015f) * 1.2f;
+            }
+            return Make("Parade", data);
         }
 
         static float Smooth01(float t) => t * t * (3f - 2f * t);

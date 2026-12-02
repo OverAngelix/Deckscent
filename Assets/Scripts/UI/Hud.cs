@@ -151,7 +151,7 @@ namespace Deckscent
         void OnEnemyDamaged(Enemy enemy, int amount)
         {
             // Au-dessus de la tête (un loup-garou est plus grand qu'un slime).
-            var top = enemy.transform.position + Vector3.up * (enemy is Werewolf ? 2.6f : 1.3f);
+            var top = enemy.transform.position + Vector3.up * (enemy is Boss boss ? boss.HeadHeight : 1.3f);
             _popups.Add(new Popup { World = top, Text = "−" + amount });
             _dirty = true;
         }
@@ -223,7 +223,7 @@ namespace Deckscent
                 _dirty = true;
             }
             // Barre du boss : redessinée quand ses PV bougent, qu'il arrive ou qu'il meurt.
-            var boss = Werewolf.Current;
+            var boss = Boss.Current;
             var bossHealth = boss != null ? boss.Health : -1;
             if (bossHealth != _bossHealth)
             {
@@ -298,8 +298,8 @@ namespace Deckscent
             DrawHealth();
             if (_shownMission != null)
                 DrawMission(screen, _shownMission);
-            if (Werewolf.Current != null)
-                DrawBoss(screen, Werewolf.Current);
+            if (Boss.Current != null)
+                DrawBoss(screen, Boss.Current);
             if (_popups.Count > 0)
                 DrawPopups(screen);
             DrawToast(screen);
@@ -425,12 +425,12 @@ namespace Deckscent
         /// Barre de vie du boss, en bas au centre : son nom dans un bandeau gravé, une jauge rouge
         /// découpée en traits (un par PV), comme les PV du joueur.
         /// </summary>
-        void DrawBoss(Vector2 screen, Werewolf boss)
+        void DrawBoss(Vector2 screen, Boss boss)
         {
             const float w = 420f, h = 14f;
             var bar = new Rect((screen.x - w) * 0.5f, screen.y - Margin - 30f, w, h);
             var banner = new Rect(bar.x + w * 0.25f, bar.y - 30f, w * 0.5f, 20f);
-            Engraving.Banner(ink, texts, banner, Loc.T("boss.loup_garou").ToUpperInvariant(), paperColor, inkColor);
+            Engraving.Banner(ink, texts, banner, Loc.T(boss.NameKey).ToUpperInvariant(), paperColor, inkColor);
             ink.Rect(new Rect(bar.x - 4f, bar.y - 4f, bar.width + 8f, bar.height + 8f), paperColor);
             var filled = boss.MaxHealth > 0 ? (float)boss.Health / boss.MaxHealth : 0f;
             ink.Rect(new Rect(bar.x, bar.y, bar.width * filled, bar.height), healthColor);

@@ -29,6 +29,8 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _AlphaClip: 0
+    - _Cull: 2
     - _Cutoff: 0.5
     - _Glow: 0.25
     - _ShadeSoftness: 0.03

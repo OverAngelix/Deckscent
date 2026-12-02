@@ -1,6 +1,6 @@
 # Antre du boss, escalier, étages
 
-Tâches 5 et 6 de la [todo](todo.md). Une fois la [mission](mission.md) remplie, **le jeu pose lui-même l'antre du boss** (idée de l'utilisateur, 2026-11-16, voir [GDD §2](gdd.md#un-étage)). Le boss, un [loup-garou](monstres/loup-garou.md), y dort. Le vaincre ouvre **l'escalier** vers l'étage suivant.
+Tâches 5 et 6 de la [todo](todo.md). Une fois la [mission](mission.md) remplie, **le jeu pose lui-même l'antre du boss** (idée de l'utilisateur, 2026-11-16, voir [GDD §2](gdd.md#un-étage)). Le boss y dort : selon le sous-sol du sous-biome, le [loup-garou](monstres/loup-garou.md) (1), le [golem élémentaire](monstres/golem.md) (2) ou le [Slayer](monstres/slayer.md) (3) (`Spawner.SpawnBoss`). Tous héritent de `Boss` (réveil, barre de vie, musique du boss, cases rouges des attaques annoncées). Le vaincre ouvre **l'escalier** vers l'étage suivant.
 
 ![L'antre sur la carte : un grand crâne rouge](images/carte_antre.png)
 
@@ -16,7 +16,7 @@ Tâches 5 et 6 de la [todo](todo.md). Une fois la [mission](mission.md) remplie,
 
 Chaque essai se fait sur une copie du plateau (≈ 80 ancres × 6 formes, quelques millisecondes). S'il n'y a pas de place (tout est visité), `MissionTracker` réessaie à chaque tour et à chaque tuile posée.
 
-Ce qui avait été vu des emplacements de l'antre est **oublié** (`Exploration.Forget`) : elle reste à découvrir, en esquisse sur la carte. Elle y est marquée d'un **grand crâne rouge**, même dans le brouillard, et entre dans la légende (« Antre du boss »). Message : « Un hurlement monte des profondeurs : l'antre du boss est sur la carte », **avec le hurlement du loup-garou**, entendu où que soit le joueur (`PlayerController.PlaySound`).
+Ce qui avait été vu des emplacements de l'antre est **oublié** (`Exploration.Forget`) : elle reste à découvrir, en esquisse sur la carte. Elle y est marquée d'un **grand crâne rouge**, même dans le brouillard, et entre dans la légende (« Antre du boss »). Message et **cri du boss de l'étage**, entendu où que soit le joueur (`PlayerController.PlaySound`, `Boss.LairKey` et `Boss.LairCry`) : « Un hurlement monte des profondeurs… » avec le hurlement du loup-garou, « Un grondement de roche monte des profondeurs… » avec le rugissement rocailleux du golem, « Un cri de guerre résonne dans les profondeurs… » avec le cri du Slayer.
 
 L'antre ne compte ni dans le plafond de salles de la pioche, ni comme salle nettoyée pour la mission (déjà remplie). Formes : `TileCard.BossShapeList` (`antre`, `antre_3x2`, `antre_2x2`, `antre_2x1`, nom affiché « Antre du boss »), contenu `antre`. Elles ne sont jamais piochées.
 

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 namespace Deckscent
@@ -37,8 +37,12 @@ namespace Deckscent
         [SerializeField] SpikeTrap spikeTrapPrefab;
         [Tooltip("« tresor » : un coffre.")]
         [SerializeField] Chest chestPrefab;
-        [Tooltip("« boss » : le loup-garou, dans son antre.")]
+        [Tooltip("Boss du sous-sol 1 de chaque sous-biome : le loup-garou, dans son antre.")]
         [SerializeField] Werewolf werewolfPrefab;
+        [Tooltip("Boss du sous-sol 2 : le golem élémentaire.")]
+        [SerializeField] ElementalGolem golemPrefab;
+        [Tooltip("Boss du sous-sol 3 : le Slayer.")]
+        [SerializeField] Slayer slayerPrefab;
         [Tooltip("Louveteau appelé par le loup-garou à la moitié de ses PV.")]
         [SerializeField] WolfCub cubPrefab;
         [Tooltip("L'escalier vers l'étage suivant, laissé par le boss vaincu.")]
@@ -368,12 +372,10 @@ namespace Deckscent
                 PlaceAgainstWall(decor.transform, cell, kind, bossCell, cellSet);
                 created.Add(decor);
             }
-            var boss = Spawn(werewolfPrefab, bossCell, "LoupGarou");
+            var boss = SpawnBoss(bossCell);
             if (boss != null)
             {
-                boss.ScaleForFloor(Floor);
                 boss.Lair = new HashSet<Vector2Int>(cells);
-                boss.CallsCubs += OnCallsCubs;
                 boss.Died += OnBossDied;
                 // Il dort tourné vers le centre, dos au trône.
                 var center = cells[cells.Count / 2];
@@ -464,7 +466,7 @@ namespace Deckscent
                 if (cub != null && cub.IsActive)
                     cub.Flee();
             _cubs.Clear();
-            FindAnyObjectByType<PlayerController>()?.Notify(Loc.T("message.boss_vaincu"));
+            FindAnyObjectByType<PlayerController>()?.Notify(Loc.T(boss is Boss b ? b.DefeatKey : "message.boss_vaincu"));
             StartCoroutine(OpenStairs(boss.Cell, boss.Maze));
         }
 
@@ -533,14 +535,41 @@ namespace Deckscent
                 case "sanctuaire":
                     return Spawn(shrinePrefab, cell, "Fontaine");
                 case "boss":
-                    var boss = Spawn(werewolfPrefab, cell, "LoupGarou");
-                    boss?.ScaleForFloor(Floor);
-                    return boss;
+                    return SpawnBoss(cell);
                 default:
                     Debug.LogWarning($"Spawner : élément inconnu « {element} ».", this);
                     return null;
             }
         }
+
+        /// <summary>
+        /// Le boss de l'étage, selon le sous-sol du sous-biome (docs/antre.md) : 1 = loup-garou,
+        /// 2 = golem élémentaire, 3 = Slayer. Renforcé selon l'étage. Sans son prefab : le loup-garou.
+        /// </summary>
+        public Boss SpawnBoss(Vector2Int cell)
+        {
+            Boss boss;
+            switch (BossRank)
+            {
+                case 1 when golemPrefab != null:
+                    boss = Spawn(golemPrefab, cell, "GolemElementaire");
+                    break;
+                case 2 when slayerPrefab != null:
+                    boss = Spawn(slayerPrefab, cell, "Slayer");
+                    break;
+                default:
+                    var wolf = Spawn(werewolfPrefab, cell, "LoupGarou");
+                    if (wolf != null)
+                        wolf.CallsCubs += OnCallsCubs;
+                    boss = wolf;
+                    break;
+            }
+            boss?.ScaleForFloor(Floor);
+            return boss;
+        }
+
+        /// <summary>Rang du sous-sol dans son sous-biome : 0, 1 ou 2 (étages 1, 2, 3 ; puis 4, 5, 6…).</summary>
+        int BossRank => (Floor - 1) % Mathf.Max(1, dungeon != null ? dungeon.FloorsPerSubBiome : 3);
 
         public Slime SpawnSlime(Vector2Int cell, Slime.Variant variant)
         {

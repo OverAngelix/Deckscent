@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -25,13 +25,11 @@ namespace Deckscent
     /// - **2ᵉ phase** à la moitié des PV : il hurle et appelle des **louveteaux** (une fois).
     /// - Sinon, il s'approche d'une case par tour.
     /// </summary>
-    public class Werewolf : Enemy
+    public class Werewolf : Boss
     {
         enum State { Dormant, Awake, Armed, Crouched, Stunned }
 
         [Header("Comportement")]
-        [Tooltip("Il se réveille quand le joueur entre dans l'antre, ou le voit à moins de tant de cases (ligne droite, sans mur).")]
-        [SerializeField, Range(1, 12)] int wakeRange = 5;
         [Tooltip("Dégâts de la charge s'il percute le joueur (avant sa défense).")]
         [SerializeField, Range(0, 20)] int chargeDamage = 4;
         [Tooltip("Distance maximale de la charge (cases). Il ne charge qu'à partir de 2 cases.")]
@@ -50,8 +48,6 @@ namespace Deckscent
         [SerializeField, Min(0f)] float chargeWeight = 2f;
         [Tooltip("Louveteaux appelés à la moitié de ses PV.")]
         [SerializeField, Range(0, 4)] int cubs = 2;
-        [Tooltip("Distance de poursuite (en pas, murs contournés).")]
-        [SerializeField, Range(1, 60)] int chaseRange = 40;
 
         [Header("Animation")]
         [Tooltip("Les poses du modèle (WerewolfRig, sur le modèle).")]
@@ -60,35 +56,18 @@ namespace Deckscent
         [SerializeField, Min(0.01f)] float moveTime = 0.3f;
         [Tooltip("Durée d'une case de charge (secondes).")]
         [SerializeField, Min(0.01f)] float chargeStepTime = 0.08f;
-        [Tooltip("Rendus teintés quand il se ramasse pour charger (yeux rouges) et blanchis quand il est touché.")]
-        [SerializeField] Renderer[] tinted;
         [Tooltip("Couleur des yeux quand il annonce sa charge (saturée : sort du papier).")]
         [SerializeField] Color chargeColor = new Color(0.95f, 0.1f, 0.05f);
         [Tooltip("Lueur propre (Toon._Glow) quand il se ramasse : il brille dans le noir.")]
         [SerializeField, Range(0f, 1f)] float chargeGlow = 0.6f;
 
-        [Header("Sons")]
-        [Tooltip("Hurlement, grognements (piste Effets, en 3D). Vide : cherché sur le boss.")]
-        [SerializeField] SoundEmitter sounds;
 
-        static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
-        static readonly int Glow = Shader.PropertyToID("_Glow");
 
-        /// <summary>Un loup-garou hurle (position) : les flammes proches s'embrasent (<see cref="TorchFlicker"/>).</summary>
-        public static event Action<Vector3> Howled;
-
-        /// <summary>Le boss vient de se réveiller (musique du boss).</summary>
-        public event Action<Werewolf> Woke;
         /// <summary>2ᵉ phase : il appelle des louveteaux (le Spawner les fait apparaître autour de lui).</summary>
         public event Action<Werewolf, int> CallsCubs;
 
-        /// <summary>Le boss éveillé en cours de combat (barre de vie du HUD), null sinon.</summary>
-        public static Werewolf Current { get; private set; }
-
-        /// <summary>Cases de son antre (pour le réveil). Données par le Spawner.</summary>
-        public HashSet<Vector2Int> Lair { get; set; }
-        public bool IsAwake => _state != State.Dormant;
-        public override bool Threatens => IsActive && IsAwake;
+        public override string NameKey => "boss.loup_garou";
+        public override bool IsAwake => _state != State.Dormant;
         /// <summary>Direction de la charge annoncée (indice de <see cref="Grid.Dirs"/>), -1 sinon.</summary>
         public int AnnouncedCharge => _state == State.Crouched ? _chargeDir : -1;
         public bool IsArmed => _state == State.Armed;
@@ -120,108 +99,42 @@ namespace Deckscent
                 return Intent.Basic;
             return roll < basicWeight + heavyWeight ? Intent.Heavy : Intent.Charge;
         }
-        bool _phase2Pending, _phase2Done, _dying, _woke;
-        MaterialPropertyBlock _block;
-        PlayerController _player;
-        MusicDirector _music;
+        bool _phase2Pending, _phase2Done;
 
         protected override void Awake()
         {
             base.Awake();
             if (rig == null)
                 rig = GetComponentInChildren<WerewolfRig>();
-            if (sounds == null)
-                sounds = GetComponentInChildren<SoundEmitter>();
         }
 
-        void OnDestroy()
+        protected override void Start()
         {
-            if (Current == this)
-                Current = null;
-        }
-
-        void Start()
-        {
-            _player = FindAnyObjectByType<PlayerController>();
-            _music = FindAnyObjectByType<MusicDirector>();
+            base.Start();
             rig?.SetPose(WerewolfRig.Pose.Sommeil, 0.01f);
         }
 
-        /// <summary>Renforce le boss pour un étage plus profond (PV et dégâts).</summary>
-        public override void ScaleForFloor(int floor)
+        /// <summary>Plus bas que le sous-sol 1 : ses coups chargés et sa charge frappent plus fort.</summary>
+        protected override void ScaleDamage(int bonus)
         {
-            var extra = Mathf.Max(0, floor - 1);
-            maxHealth += extra * 2;
-            damage += extra / 2;
-            chargeDamage += extra / 2;
-            heavyDamage += extra / 2;
-            Health = maxHealth;
+            chargeDamage += bonus;
+            heavyDamage += bonus;
         }
 
         void Update()
         {
             // Il fait face au joueur, sauf endormi, en pleine charge ou mort.
-            if (_player == null || _dying || _state == State.Dormant || _state == State.Crouched)
+            if (Dying || _state == State.Dormant || _state == State.Crouched)
                 return;
-            var to = _player.transform.position - transform.position;
-            to.y = 0f;
-            if (to.sqrMagnitude > 0.0001f)
-                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(to), Mathf.Min(1f, 5f * Time.deltaTime));
+            TurnTowardPlayer();
         }
 
         // --- Tour par tour ---------------------------------------------------------------
 
-        bool Adjacent(PlayerController player)
-        {
-            var dir = Array.IndexOf(Grid.Dirs, player.Cell - Cell);
-            return dir >= 0 && Maze.CanStep(Cell, dir);
-        }
-
-        /// <summary>Le joueur est-il dans son antre, ou en vue à portée de réveil ?</summary>
-        bool Notices(PlayerController player)
-        {
-            if (Lair != null && Lair.Contains(player.Cell))
-                return true;
-            return LineTo(player.Cell, wakeRange) >= 0;
-        }
-
-        /// <summary>
-        /// Direction (indice de <see cref="Grid.Dirs"/>) d'une ligne droite dégagée jusqu'à `target`
-        /// en au plus `range` cases (murs fins compris ; un autre objet bloquant coupe la ligne). -1 sinon.
-        /// </summary>
-        int LineTo(Vector2Int target, int range)
-        {
-            var delta = target - Cell;
-            if ((delta.x != 0) == (delta.y != 0))
-                return -1;
-            var distance = Mathf.Abs(delta.x + delta.y);
-            if (distance > range)
-                return -1;
-            var dir = Array.IndexOf(Grid.Dirs, new Vector2Int(Math.Sign(delta.x), Math.Sign(delta.y)));
-            var c = Cell;
-            for (var i = 0; i < distance; i++)
-            {
-                if (!Maze.CanStep(c, dir))
-                    return -1;
-                c += Grid.Dirs[dir];
-                if (c != target && Blocked(c))
-                    return -1;
-            }
-            return dir;
-        }
-
-        static bool Blocked(Vector2Int cell)
-        {
-            foreach (var e in GridEntity.All)
-                if (e.IsActive && e.BlocksPlayer && e.Cell == cell)
-                    return true;
-            return false;
-        }
-
         /// <summary>Il ne se déplace qu'éveillé, libre (ni armé, ni ramassé, ni sonné), et pas à côté du joueur.</summary>
         public override Vector2Int? PlanMove(PlayerController player, ISet<Vector2Int> occupied)
         {
-            if (_dying || _state != State.Awake || _phase2Pending || Maze == null || Adjacent(player))
+            if (Dying || _state != State.Awake || _phase2Pending || Maze == null || Adjacent(player))
                 return null;
             _intent = RollIntent();
             if (_intent == Intent.Charge && ChargeLine(player) >= 0)
@@ -251,7 +164,7 @@ namespace Deckscent
 
         public override IEnumerator TakeTurn(PlayerController player)
         {
-            if (_dying || Maze == null)
+            if (Dying || Maze == null)
                 yield break;
             switch (_state)
             {
@@ -304,15 +217,7 @@ namespace Deckscent
         IEnumerator Wake()
         {
             _state = State.Awake;
-            if (!_woke)
-            {
-                _woke = true;
-                Current = this;
-                if (_music != null)
-                    _music.BossMode = true;
-                Woke?.Invoke(this);
-                _player?.Notify(Loc.T("message.boss_eveil"));
-            }
+            MarkAwake();
             yield return Howl();
         }
 
@@ -320,7 +225,7 @@ namespace Deckscent
         {
             rig?.SetPose(WerewolfRig.Pose.Hurle, 0.3f);
             sounds?.Play(SoundBank.Howl, 1f);
-            Howled?.Invoke(transform.position);
+            RaiseHowl(transform.position);
             yield return Animate(1.1f, _ => { });
             rig?.SetPose(WerewolfRig.Pose.Garde, 0.4f);
         }
@@ -329,7 +234,7 @@ namespace Deckscent
         {
             _phase2Pending = false;
             _phase2Done = true;
-            _player?.Notify(Loc.T("message.boss_louveteaux"));
+            Player?.Notify(Loc.T("message.boss_louveteaux"));
             yield return Howl();
             CallsCubs?.Invoke(this, cubs);
         }
@@ -375,7 +280,7 @@ namespace Deckscent
             rig?.SetPose(WerewolfRig.Pose.Ramasse, 0.3f);
             SetTint(chargeColor, chargeGlow);
             sounds?.Play(SoundBank.Growl, 1f);
-            _player?.Notify(Loc.T("message.boss_charge"));
+            Player?.Notify(Loc.T("message.boss_charge"));
             yield return Animate(0.35f, _ => { });
         }
 
@@ -428,9 +333,8 @@ namespace Deckscent
                 _state = State.Stunned;
                 rig?.SetPose(WerewolfRig.Pose.Sonne, 0.2f);
                 Fx.Play(Fx.Get(l => l.bigDust), transform.position + WorldDir(step) * 1.2f);
-                StopStars();
-                _stars = Fx.Play(Fx.Get(l => l.stunned), transform.position + Vector3.up * 2.9f, Quaternion.identity, null, transform);
-                _player?.Notify(Loc.T("message.boss_sonne"));
+                ShowStars();
+                Player?.Notify(Loc.T("message.boss_sonne"));
             }
         }
 
@@ -451,29 +355,15 @@ namespace Deckscent
             SetTint(Color.white, 0.8f);
             rig?.SetPose(WerewolfRig.Pose.Touche, 0.06f);
             yield return new WaitForSeconds(0.15f);
-            if (_dying)
+            if (Dying)
                 yield break;
             SetTint(_state == State.Crouched ? chargeColor : Color.white, _state == State.Crouched ? chargeGlow : 0f, _state != State.Crouched);
             rig?.SetPose(keep == WerewolfRig.Pose.Touche ? WerewolfRig.Pose.Garde : keep, 0.2f);
         }
 
-        GameObject _stars;
-
-        void StopStars()
-        {
-            if (_stars != null)
-                Destroy(_stars);
-            _stars = null;
-        }
-
         protected override void OnDeath()
         {
-            _dying = true;
-            StopStars();
-            if (Current == this)
-                Current = null;
-            if (_music != null)
-                _music.BossMode = false;
+            MarkDead();
             SetTint(Color.white, 0f, true);
             rig?.SetPose(WerewolfRig.Pose.Mort, 0.3f);
             sounds?.Play(SoundBank.Howl, 0.6f);
@@ -491,28 +381,6 @@ namespace Deckscent
             Fx.Play(Fx.Get(l => l.bigDust), start);
             yield return Animate(1f, t => transform.position = start + Vector3.down * 1.2f * t);
             Destroy(gameObject);
-        }
-
-        /// <summary>Teinte (yeux rouges, flash blanc) et lueur des rendus. `reset` : retour aux couleurs du matériau.</summary>
-        void SetTint(Color color, float glow, bool reset = false)
-        {
-            if (tinted == null)
-                return;
-            _block ??= new MaterialPropertyBlock();
-            foreach (var r in tinted)
-            {
-                if (r == null)
-                    continue;
-                if (reset)
-                {
-                    r.SetPropertyBlock(null);
-                    continue;
-                }
-                r.GetPropertyBlock(_block);
-                _block.SetColor(BaseColor, color);
-                _block.SetFloat(Glow, glow);
-                r.SetPropertyBlock(_block);
-            }
         }
     }
 }

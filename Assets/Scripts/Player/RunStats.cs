@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace Deckscent
 {
@@ -54,7 +54,7 @@ namespace Deckscent
         static void OnKilled(Enemy enemy)
         {
             Kills++;
-            if (enemy is Werewolf)
+            if (enemy is Boss)
                 Bosses++;
         }
 

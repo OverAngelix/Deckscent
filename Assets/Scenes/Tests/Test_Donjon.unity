@@ -330,6 +330,8 @@ MonoBehaviour:
   spikeTrapPrefab: {fileID: 6223508927463085906, guid: 7f30c979c6fb2734a828addec31c2612, type: 3}
   chestPrefab: {fileID: 7766835309634020633, guid: 66820116c90928046b25d85476cd103a, type: 3}
   werewolfPrefab: {fileID: 7638935935819276164, guid: 239db9c9baeef5c4190682fc62d9886a, type: 3}
+  golemPrefab: {fileID: 8652823264981287583, guid: 6fb1697cedd7b534ab4f72252d59dabd, type: 3}
+  slayerPrefab: {fileID: 8866799525818423928, guid: 4b68062a6931a7841a9b5a798b8fd369, type: 3}
   cubPrefab: {fileID: 2014842790049198225, guid: 2f51fa35fab7a1a40a0cc8718479f59b, type: 3}
   stairsPrefab: {fileID: 6004886544445118938, guid: 0776a98685d76304481e9fa261a29d2d, type: 3}
   mimicPrefab: {fileID: 26096508821645915, guid: 3d2d867c6713c294a8cb714d6b146beb, type: 3}

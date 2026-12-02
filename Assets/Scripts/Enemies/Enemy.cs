@@ -56,6 +56,9 @@ namespace Deckscent
         {
             if (!IsActive || amount <= 0)
                 return;
+            // Un coup paré ne fait rien (le Slayer en garde riposte, voir Slayer.Parries).
+            if (Parries(amount))
+                return;
             // Pas plus que ce qu'il lui reste (bilan, chiffres de dégâts).
             var dealt = Mathf.Min(Combat.DamageAfterDefense(amount, defense), Health);
             Health -= dealt;
@@ -71,6 +74,9 @@ namespace Deckscent
             else
                 OnHurt();
         }
+
+        /// <summary>Vrai s'il pare ce coup (aucun dégât). Par défaut, jamais.</summary>
+        protected virtual bool Parries(int amount) => false;
 
         /// <summary>Touché sans mourir (un flash, un recul…).</summary>
         protected virtual void OnHurt() { }

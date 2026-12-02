@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace Deckscent
 {
@@ -25,8 +25,8 @@ namespace Deckscent
             _time = Random.value * 10f;
         }
 
-        void OnEnable() => Werewolf.Howled += OnHowl;
-        void OnDisable() => Werewolf.Howled -= OnHowl;
+        void OnEnable() => Boss.Howled += OnHowl;
+        void OnDisable() => Boss.Howled -= OnHowl;
 
         /// <summary>Le hurlement fait ronfler les flammes : l'intensité monte d'un coup puis retombe.</summary>
         void OnHowl(Vector3 from)

@@ -89,6 +89,11 @@ LoupGarou  [AudioSource, SoundEmitter, Werewolf]
   - `damage` = 2 — Dégâts infligés au joueur par attaque, avant sa défense.
   - `defense` = 0 — Retirée des dégâts reçus. Un coup fait toujours au moins 1.
   - `wakeRange` = 5 — Il se réveille quand le joueur entre dans l'antre, ou le voit à moins de tant de cases (ligne droite, sans mur).
+  - `chaseRange` = 40 — Distance de poursuite (en pas, murs contournés).
+  - `nativeFloor` = 1 — Sous-sol du sous-biome où il apparaît (1, 2 ou 3) : plus bas, il est renforcé.
+  - `tinted` = liste de 10 — Rendus teintés quand il annonce une attaque (couleur d'accent) ou est touché (flash blanc).
+  - `sounds` = `LoupGarou` — Ses cris et ses coups (piste Effets, en 3D). Vide : cherché sur le boss.
+  - `dangerMaterial` = (vide) — Matériau des cases rouges qui annoncent une attaque (couleur saturée : elle sort du papier).
   - `chargeDamage` = 4 — Dégâts de la charge s'il percute le joueur (avant sa défense).
   - `chargeRange` = 6 — Distance maximale de la charge (cases). Il ne charge qu'à partir de 2 cases.
   - `chargeCooldown` = 0 — Tours d'attente entre deux charges.
@@ -97,14 +102,11 @@ LoupGarou  [AudioSource, SoundEmitter, Werewolf]
   - `heavyWeight` = 3 — Poids du coup chargé (3 dégâts, annoncé, porté au tour suivant même dans le vide). 3 sur 6.
   - `chargeWeight` = 2 — Poids de la charge (4 dégâts, annoncée, en ligne droite). 2 sur 6. Joueur pas aligné : il s'approche à la place.
   - `cubs` = 2 — Louveteaux appelés à la moitié de ses PV.
-  - `chaseRange` = 40 — Distance de poursuite (en pas, murs contournés).
   - `rig` = `Modèle` — Les poses du modèle (WerewolfRig, sur le modèle).
   - `moveTime` = 0.3 — Durée d'un pas (secondes).
   - `chargeStepTime` = 0.08 — Durée d'une case de charge (secondes).
-  - `tinted` = liste de 10 — Rendus teintés quand il se ramasse pour charger (yeux rouges) et blanchis quand il est touché.
   - `chargeColor` = (0.95, 0.1, 0.05) — Couleur des yeux quand il annonce sa charge (saturée : sort du papier).
   - `chargeGlow` = 0.6 — Lueur propre (Toon._Glow) quand il se ramasse : il brille dans le noir.
-  - `sounds` = `LoupGarou` — Hurlement, grognements (piste Effets, en 3D). Vide : cherché sur le boss.
 
 ### LoupGarou / Modèle
 

@@ -123,6 +123,10 @@ Assets/Scripts/Editor/BossBuilder.cs   Menus Deckscent > Construire les prefabs 
 Assets/Scripts/Editor/WerewolfPlate.cs Menu Deckscent > Planche du loup-garou (→ docs/images/loup_garou.png)
 Assets/Prefabs/Enemies/LoupGarou, Louveteau ; Props/Escalier ; Props/Antre/ (Brasero, Trone, Cage, Os, Ossements)
 docs/antre.md, docs/monstres/loup-garou.md   Antre du boss posée par le jeu, escalier, étages ; le boss
+Assets/Scripts/Enemies/Boss.cs         Base des boss (réveil, barre de vie, musique, cases rouges MarkDanger, Howled) ; BoneRig.cs = poses procédurales communes
+Assets/Scripts/Enemies/ElementalGolem.cs, Slayer.cs  Boss des sous-sols 2 et 3 (GolemRig, SlayerRig) ; Spawner.SpawnBoss choisit selon le sous-sol
+Assets/Scripts/Editor/RivalBuilder.cs  Menus Deckscent > Construire les prefabs des boss Rivals / Ajouter les boss Rivals aux scènes ; BossPlate.cs = planche des poses
+docs/monstres/golem.md, docs/monstres/slayer.md   Le golem élémentaire et le Slayer
 Assets/Scripts/Tiles/Ambience.cs       Décor d'ambiance des tuiles (logique pure) ; Props/Breakable.cs (vase, caisse à briser), Shrine.cs (fontaine qui soigne)
 Assets/Scripts/Editor/DecorBuilder.cs  Menus Deckscent > Construire les prefabs du décor / Ajouter le décor aux scènes (Prefabs/Props/Decor/)
 Assets/Scripts/Player/RunStats.cs      Bilan de la partie (monstres, coffres, boss, dégâts), affiché à la mort
