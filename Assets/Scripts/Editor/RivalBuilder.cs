@@ -76,6 +76,40 @@ namespace Deckscent.Editor
             Debug.Log("Deckscent : golem et Slayer branchés sur le Spawner des scènes.");
         }
 
+        public const string BossScenesDir = "Assets/Scenes/Bosses";
+
+        /// <summary>
+        /// Une scène de test par boss (copie de Test_Donjon + <see cref="BossArena"/>) : on arrive
+        /// directement devant l'antre du sous-sol voulu. Relancer écrase les scènes.
+        /// </summary>
+        [MenuItem("Deckscent/Construire les scènes de test des boss")]
+        public static void BuildBossScenes()
+        {
+            if (SceneManager.GetActiveScene().isDirty)
+            {
+                Debug.LogError("Deckscent : la scène ouverte a des changements non enregistrés. Enregistrer ou annuler, puis relancer.");
+                return;
+            }
+            var previous = SceneManager.GetActiveScene().path;
+            PrototypeBuilder.EnsureFolder(BossScenesDir);
+            foreach (var (name, floor) in new[] { ("Boss_LoupGarou", 1), ("Boss_Golem", 2), ("Boss_Slayer", 3) })
+            {
+                var path = $"{BossScenesDir}/{name}.unity";
+                AssetDatabase.DeleteAsset(path);
+                AssetDatabase.CopyAsset(PrototypeBuilder.DemoScenePath, path);
+                var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+                var arena = new GameObject("Arène du boss").AddComponent<BossArena>();
+                var so = new SerializedObject(arena);
+                so.FindProperty("floor").intValue = floor;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+            }
+            if (!string.IsNullOrEmpty(previous))
+                EditorSceneManager.OpenScene(previous, OpenSceneMode.Single);
+            Debug.Log("Deckscent : scènes de test des boss construites (" + BossScenesDir + ").");
+        }
+
         public static void Wire(Spawner spawner)
         {
             var so = new SerializedObject(spawner);

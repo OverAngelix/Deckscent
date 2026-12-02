@@ -50,6 +50,10 @@ Les pièces du bord tournent le dos au mur et s'y collent (`Spawner.PlaceAgainst
 
 `Dungeon.Floor` (1 au départ) : on **descend**, donc « Sous-sol 2 » (demande de l'utilisateur) dans le HUD (« Sous-sol 2 · Tour 31 · ATQ 1 · DÉF 0 »), sur l'écran de mort et sur la carte (« Sous-sols 2 »). Plus on descend, plus les monstres sont forts (`Enemy.ScaleForFloor`, voir [loup-garou.md](monstres/loup-garou.md#plus-fort-plus-bas)). Avec une graine fixe, chaque étage a son propre tirage (graine + étage).
 
+## Scènes de test des boss
+
+`Assets/Scenes/Bosses/` (demande de l'utilisateur, pour essayer un boss sans jouer tout un étage) : `Boss_LoupGarou`, `Boss_Golem`, `Boss_Slayer`. Ce sont des copies de `Test_Donjon` avec un objet **« Arène du boss »** (`BossArena`) : au lancement, le donjon recommence au sous-sol choisi (`Dungeon.StartAtFloor` ; réglage `Floor`, 4 à 6 pour les boss renforcés), la mission est remplie d'emblée, le jeu pose l'antre, et le joueur est posé à `Distance` pas du boss (6 par défaut), tourné vers lui. Reconstruites (écrasées) par *Deckscent > Construire les scènes de test des boss* (`RivalBuilder.BuildBossScenes`).
+
 ## Fichiers
 
 - `Assets/Scripts/Tiles/DungeonBoard.cs` : `FindBossLair`, `PlaceBossLair`, `BossLair`, `SlotDistances`, `TileRemoved`.

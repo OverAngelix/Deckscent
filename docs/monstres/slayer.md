@@ -50,6 +50,10 @@ Synthétisés (`SoundBank`) : `SlayerCry` (un grognement d'homme, grave et râpe
 | `Move Time` / `Leap Time` / `Leap Height` | 0,22 s / 0,45 s / 2,2 m | Pas, bond. |
 | `Fury Color` / `Fury Glow` | rouge / 0,55 | Teinte et lueur des annonces et de la frénésie. |
 
+## Essayer
+
+Scène **`Assets/Scenes/Bosses/Boss_Slayer.unity`** : on arrive directement à quelques pas du Slayer, dans son antre (`BossArena`, voir [antre.md](../antre.md)).
+
 ## Tests
 
 `Assets/Tests/PlayMode/RivalBossTests.cs` : le Slayer au sous-sol 3, bond annoncé sur la case du joueur et esquivé, parade et riposte, moulinet annoncé puis porté.

@@ -121,6 +121,13 @@ namespace Deckscent
             StartFloor();
         }
 
+        /// <summary>Recommence directement à ce sous-sol (scènes de test des boss, <see cref="BossArena"/>).</summary>
+        public void StartAtFloor(int floor)
+        {
+            Floor = Mathf.Max(1, floor);
+            StartFloor();
+        }
+
         /// <summary>
         /// Pose l'antre du boss (mission remplie) : sur des emplacements jamais visités, le plus loin
         /// possible du joueur (<see cref="DungeonBoard.FindBossLair"/>). Faux s'il n'y a pas de place

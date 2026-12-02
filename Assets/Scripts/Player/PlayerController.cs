@@ -218,17 +218,24 @@ namespace Deckscent
         /// <summary>Pose le joueur sur le départ du labyrinthe, tourné vers le premier couloir ouvert.</summary>
         public void PlaceAtStart()
         {
-            Cell = maze.StartCell;
-            transform.position = maze.CellToWorld(Cell);
-            Facing = 0;
+            var facing = 0;
             for (var i = 0; i < Grid.Dirs.Length; i++)
             {
-                if (maze.CanStep(Cell, i))
+                if (maze.CanStep(maze.StartCell, i))
                 {
-                    Facing = i;
+                    facing = i;
                     break;
                 }
             }
+            PlaceAt(maze.StartCell, facing);
+        }
+
+        /// <summary>Pose le joueur sur cette case, tourné dans cette direction (départ, scènes de test).</summary>
+        public void PlaceAt(Vector2Int cell, int facing)
+        {
+            Cell = cell;
+            transform.position = maze.CellToWorld(Cell);
+            Facing = facing;
             transform.rotation = Quaternion.Euler(0f, Grid.Yaw(Facing), 0f);
         }
 

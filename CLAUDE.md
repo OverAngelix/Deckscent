@@ -127,6 +127,7 @@ Assets/Scripts/Enemies/Boss.cs         Base des boss (réveil, barre de vie, mus
 Assets/Scripts/Enemies/ElementalGolem.cs, Slayer.cs  Boss des sous-sols 2 et 3 (GolemRig, SlayerRig) ; Spawner.SpawnBoss choisit selon le sous-sol
 Assets/Scripts/Editor/RivalBuilder.cs  Menus Deckscent > Construire les prefabs des boss Rivals / Ajouter les boss Rivals aux scènes ; BossPlate.cs = planche des poses
 docs/monstres/golem.md, docs/monstres/slayer.md   Le golem élémentaire et le Slayer
+Assets/Scenes/Bosses/                  Boss_LoupGarou, Boss_Golem, Boss_Slayer : on arrive devant l'antre (BossArena) ; menu Deckscent > Construire les scènes de test des boss
 Assets/Scripts/Tiles/Ambience.cs       Décor d'ambiance des tuiles (logique pure) ; Props/Breakable.cs (vase, caisse à briser), Shrine.cs (fontaine qui soigne)
 Assets/Scripts/Editor/DecorBuilder.cs  Menus Deckscent > Construire les prefabs du décor / Ajouter le décor aux scènes (Prefabs/Props/Decor/)
 Assets/Scripts/Player/RunStats.cs      Bilan de la partie (monstres, coffres, boss, dégâts), affiché à la mort

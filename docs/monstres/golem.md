@@ -50,6 +50,10 @@ Synthétisés (`SoundBank`, provisoires comme le reste) : `GolemRoar` (rocailleu
 | `Move Time` | 0,55 s | Durée d'un pas (lourd). |
 | `Molten Color` / `Molten Glow` | orange / 0,6 | Teinte et lueur des annonces et de la fusion. |
 
+## Essayer
+
+Scène **`Assets/Scenes/Bosses/Boss_Golem.unity`** : on arrive directement à quelques pas du golem endormi, dans son antre (`BossArena`, voir [antre.md](../antre.md)).
+
 ## Tests
 
 `Assets/Tests/PlayMode/RivalBossTests.cs` : le golem au sous-sol 2 (et 5, renforcé), onde de choc annoncée esquivée puis portée, rocher esquivé hors de la ligne puis porté.
