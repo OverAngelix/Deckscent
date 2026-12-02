@@ -120,7 +120,11 @@ namespace Deckscent
         {
             Floor++;
             StartFloor();
+            FloorReached?.Invoke(Floor);
         }
+
+        /// <summary>On vient de descendre à ce sous-sol par l'escalier (succès « Plus profond »).</summary>
+        public static event System.Action<int> FloorReached;
 
         /// <summary>Recommence directement à ce sous-sol (scènes de test des boss, <see cref="BossArena"/>).</summary>
         public void StartAtFloor(int floor)

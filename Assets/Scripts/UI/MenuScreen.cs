@@ -10,9 +10,9 @@ namespace Deckscent
     /// (<see cref="Engraving"/> : même cadre, numéro, bandeau), agrandies.
     ///
     /// Commandes (map « UI » d'InputSystem_Actions, plus la souris et les chiffres) :
-    ///   souris / ← → (Q D, stick, croix) / 1-4 : choisir une carte
+    ///   souris / ← → (Q D, stick, croix) / 1-5 : choisir une carte
     ///   clic / Entrée / bouton du bas : valider
-    ///   Échap / bouton droit : fermer les options ou la liste des commandes
+    ///   Échap / bouton droit : fermer les options, la liste des commandes ou celle des succès
     /// Options : son et langue (<see cref="GameSettings"/>). Textes traduits par <see cref="Loc"/>.
     ///
     /// Calques (du fond vers le dessus) : <see cref="back"/> (voile, titre, aide), une toile par
@@ -31,8 +31,8 @@ namespace Deckscent
         [SerializeField] MainMenu menu;
         [Tooltip("Calque du fond : voile, titre, accroche, aide.")]
         [SerializeField] Layer back;
-        [Tooltip("Une toile par carte, dans l'ordre Descendre, Options, Commandes, Quitter. Leur échelle agrandit la carte.")]
-        [SerializeField] Layer[] cards = new Layer[4];
+        [Tooltip("Une toile par carte, dans l'ordre Descendre, Options, Commandes, Succès, Quitter. Leur échelle agrandit la carte.")]
+        [SerializeField] Layer[] cards = new Layer[5];
         [Tooltip("Calque du dessus : panneaux Options / Commandes, fondu au noir.")]
         [SerializeField] Layer front;
 
@@ -51,15 +51,15 @@ namespace Deckscent
         [Tooltip("Agrandissement des cartes par rapport à celles de la carte du donjon.")]
         [SerializeField, Range(1f, 2f)] float cardScale = 1.3f;
 
-        public enum Panel { None, Options, Controls }
-        enum Entry { Play, Options, Controls, Quit }
+        public enum Panel { None, Options, Controls, Achievements }
+        enum Entry { Play, Options, Controls, Achievements, Quit }
 
         const string Title = "DECKSCENT";
         const string Tagline = "menu.accroche";
         const float CardGap = 20f, Lift = 12f, FadeInTime = 1.2f, FadeOutTime = 0.6f;
         const float RepeatDelay = 0.4f, RepeatRate = 0.12f;
-        static readonly string[] Labels = { "menu.descendre", "menu.options", "menu.commandes", "menu.quitter" };
-        static readonly string[] Notes = { "menu.descendre.note", "menu.options.note", "menu.commandes.note", "menu.quitter.note" };
+        static readonly string[] Labels = { "menu.descendre", "menu.options", "menu.commandes", "menu.succes", "menu.quitter" };
+        static readonly string[] Notes = { "menu.descendre.note", "menu.options.note", "menu.commandes.note", "menu.succes.note", "menu.quitter.note" };
 
         /// <summary>« Descendre » devient « Reprendre » quand une expédition est suspendue (<see cref="SuspendSave"/>).</summary>
         static string LabelOf(int index) => index == (int)Entry.Play && SuspendSave.Exists ? "menu.reprendre" : Labels[index];
@@ -87,8 +87,8 @@ namespace Deckscent
         public bool IsLeaving { get; private set; }
 
         InputAction _navigate, _submit, _cancel;
-        readonly float[] _lift = new float[4];
-        readonly Rect[] _cardRects = new Rect[4];
+        readonly float[] _lift = new float[Labels.Length];
+        readonly Rect[] _cardRects = new Rect[Labels.Length];
         OptionsPanel _options;
         float _fade = 1f;
         float _fadeTarget;
@@ -158,6 +158,7 @@ namespace Deckscent
                         _options.Navigate(dir, submitted);
                     break;
                 case Panel.Controls:
+                case Panel.Achievements:
                     if (cancelled || submitted)
                         SetPanel(Panel.None);
                     break;
@@ -275,6 +276,9 @@ namespace Deckscent
                 case Entry.Controls:
                     SetPanel(Panel.Controls);
                     break;
+                case Entry.Achievements:
+                    SetPanel(Panel.Achievements);
+                    break;
                 case Entry.Quit:
                     SceneFlow.Quit();
                     break;
@@ -314,6 +318,8 @@ namespace Deckscent
             Begin(front);
             if (OpenPanel == Panel.Controls)
                 DrawControls(screen);
+            else if (OpenPanel == Panel.Achievements)
+                DrawAchievements(screen);
             else if (OpenPanel == Panel.Options)
                 DrawOptions(screen);
             if (_fade > 0f)
@@ -417,7 +423,10 @@ namespace Deckscent
 
             var band = Engraving.CardBandRect(inner, art);
             Engraving.Banner(ink, layer.texts, band, Loc.T(LabelOf(index)).ToUpperInvariant(), paperColor, inkColor);
-            layer.texts.Label(Loc.T(NoteOf(index)), inner.x, band.yMax + 4f, inner.width - 6f, 13,
+            var note = (Entry)index == Entry.Achievements
+                ? Loc.F("menu.succes.note", Achievements.UnlockedCount, Achievements.All.Count)
+                : Loc.T(NoteOf(index));
+            layer.texts.Label(note, inner.x, band.yMax + 4f, inner.width - 6f, 13,
                 Engraving.Fade(inkColor, paperColor, 0.3f), TextAnchor.UpperRight, FontStyle.Italic);
         }
 
@@ -504,6 +513,18 @@ namespace Deckscent
                     }
                     break;
                 }
+                case Entry.Achievements:
+                {
+                    // Une médaille sur fond hachuré, rouge dès le premier succès.
+                    ink.Hatch(r, h, inkColor);
+                    var lit = Achievements.UnlockedCount > 0;
+                    var rad = r.width * 0.24f;
+                    var c = r.center - new Vector2(0f, rad * 0.45f);
+                    ink.Circle(c, rad * 1.25f, paperColor, 28);
+                    Engraving.Medal(ink, c, rad, lit, inkColor, paperColor, accentColor);
+                    Arrow(ink, new Vector2(r.center.x, r.yMax), Vector2.up, accent);
+                    break;
+                }
                 case Entry.Quit:
                 {
                     // Mur hachuré percé d'une porte en arche, battant entrouvert.
@@ -562,6 +583,37 @@ namespace Deckscent
         }
 
         void DrawOptions(Vector2 screen) => _options.Draw(front.ink, front.texts, screen);
+
+        /// <summary>
+        /// La liste des succès (docs/succes.md), sur deux colonnes : médaille rouge et nom à l'encre
+        /// une fois débloqués, en pointillé et pâlis sinon ; ce qu'il faut faire en italique, et
+        /// l'avancement des succès à compteur (« 12 / 30 »).
+        /// </summary>
+        void DrawAchievements(Vector2 screen)
+        {
+            const float rowH = 41f, colW = 400f;
+            var all = Achievements.All;
+            var perCol = (all.Count + 1) / 2;
+            var box = DrawPanel(screen, new Vector2(colW * 2f + 60f, 160f + perCol * rowH), "menu.succes");
+            front.texts.Label(Loc.F("succes.compte", Achievements.UnlockedCount, all.Count), box.x, box.y + 76f, box.width, 14,
+                WithAlpha(inkColor, 0.6f), TextAnchor.UpperCenter, FontStyle.Italic);
+            for (var i = 0; i < all.Count; i++)
+            {
+                var a = all[i];
+                var x = box.x + 30f + (i / perCol) * colW;
+                var y = box.y + 104f + (i % perCol) * rowH;
+                var done = a.Unlocked;
+                Engraving.Medal(front.ink, new Vector2(x + 12f, y + 11f), 10f, done, inkColor, paperColor, accentColor);
+                var nameColor = done ? inkColor : WithAlpha(inkColor, 0.45f);
+                front.texts.Label(Loc.T(a.NameKey), x + 34f, y, colW - 50f, 15, nameColor, TextAnchor.UpperLeft, FontStyle.Bold);
+                var desc = Loc.T(a.DescKey);
+                if (a.Counter != null && a.Target > 1 && !done)
+                    desc += "  (" + a.Progress + " / " + a.Target + ")";
+                front.texts.Label(desc, x + 34f, y + 18f, colW - 50f, 12, WithAlpha(inkColor, done ? 0.7f : 0.45f), TextAnchor.UpperLeft, FontStyle.Italic);
+            }
+            KeyPrompts.DrawHints(front.ink, front.texts, new[] { new Hint(KeyPrompts.Back(), "aide.retour") },
+                box.x, box.yMax - 46f, box.width, 14, inkColor, WithAlpha(inkColor, 0.6f), paperColor);
+        }
 
         /// <summary>Aide sous les cartes de l'écran titre.</summary>
         static Hint[] MainHints() => new[]

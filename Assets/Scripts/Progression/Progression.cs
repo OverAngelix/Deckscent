@@ -9,7 +9,8 @@ namespace Deckscent
     /// Progression durable, d'une expédition à l'autre (le hub, GDD §7) : l'or mis à l'abri, les
     /// salles débloquées chez le cartographe, les paliers d'améliorations de la sorcière (voir
     /// <see cref="HubCatalog"/>). Enregistrée en JSON dans <see cref="Application.persistentDataPath"/>
-    /// (progression.json), lue au premier accès. Voir docs/or.md.
+    /// (progression.json), lue au premier accès. Voir docs/or.md. Aussi les **succès** débloqués et
+    /// leurs compteurs (vases brisés, monstres tués… sur toutes les expéditions), voir <see cref="Achievements"/>.
     /// </summary>
     public static class Progression
     {
@@ -19,6 +20,9 @@ namespace Deckscent
             public int gold;
             public List<string> rooms = new List<string>();
             public List<int> upgrades = new List<int>(); // palier par PermanentUpgrade (indice = valeur de l'enum)
+            public List<string> achievements = new List<string>();
+            public List<string> counterKeys = new List<string>();
+            public List<int> counterValues = new List<int>();
         }
 
         static Data _data;
@@ -49,6 +53,46 @@ namespace Deckscent
                 return;
             Current.gold += amount;
             Save();
+            GoldBanked?.Invoke(amount);
+        }
+
+        /// <summary>De l'or vient d'être mis à l'abri au camp (succès « Bas de laine »).</summary>
+        public static event Action<int> GoldBanked;
+
+        // --- Succès (voir Achievements) -------------------------------------------------------
+
+        public static bool HasAchievement(string id) => Current.achievements.Contains(id);
+
+        /// <summary>Note un succès débloqué. Faux s'il l'était déjà.</summary>
+        public static bool AddAchievement(string id)
+        {
+            if (string.IsNullOrEmpty(id) || HasAchievement(id))
+                return false;
+            Current.achievements.Add(id);
+            Save();
+            return true;
+        }
+
+        /// <summary>Un compteur de toutes les expéditions (« casses », « monstres », « or »).</summary>
+        public static int Counter(string key)
+        {
+            var i = Current.counterKeys.IndexOf(key);
+            return i >= 0 && i < Current.counterValues.Count ? Current.counterValues[i] : 0;
+        }
+
+        /// <summary>Ajoute au compteur et renvoie sa nouvelle valeur.</summary>
+        public static int AddCounter(string key, int amount)
+        {
+            var i = Current.counterKeys.IndexOf(key);
+            if (i < 0)
+            {
+                Current.counterKeys.Add(key);
+                Current.counterValues.Add(0);
+                i = Current.counterKeys.Count - 1;
+            }
+            Current.counterValues[i] = Mathf.Max(0, Current.counterValues[i] + amount);
+            Save();
+            return Current.counterValues[i];
         }
 
         /// <summary>Retire de l'or (achat au hub). Faux s'il n'y en a pas assez : rien n'est retiré.</summary>
@@ -103,6 +147,11 @@ namespace Deckscent
                     var data = JsonUtility.FromJson<Data>(File.ReadAllText(FilePath)) ?? new Data();
                     data.rooms ??= new List<string>();
                     data.upgrades ??= new List<int>();
+                    data.achievements ??= new List<string>();
+                    data.counterKeys ??= new List<string>();
+                    data.counterValues ??= new List<int>();
+                    while (data.counterValues.Count < data.counterKeys.Count)
+                        data.counterValues.Add(0);
                     return data;
                 }
             }

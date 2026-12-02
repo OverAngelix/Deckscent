@@ -598,8 +598,10 @@ namespace Deckscent
         {
             if (IsDead || amount <= 0)
                 return;
-            Experience.Gain(amount);
+            var gained = Experience.Gain(amount);
             ExperienceChanged?.Invoke();
+            if (gained > 0)
+                AnyLevelUp?.Invoke(Experience.Level);
         }
 
         /// <summary>Applique le bienfait choisi pour un niveau en attente.</summary>
@@ -651,6 +653,11 @@ namespace Deckscent
         /// <summary>Vrai si l'expédition s'est finie par un abandon (menu pause), pas par la mort.</summary>
         public bool Abandoned { get; private set; }
 
+        /// <summary>Un joueur vient de mourir ou d'abandonner (<see cref="Abandoned"/>) : succès.</summary>
+        public static event Action<PlayerController> AnyDied;
+        /// <summary>Un joueur vient de monter de niveau (niveau atteint) : succès.</summary>
+        public static event Action<int> AnyLevelUp;
+
         /// <summary>
         /// Abandonner l'expédition (menu pause) : exactement comme la mort (or réglé, bilan, retour au
         /// camp), mais l'écran dit « Abandon de la partie » (<see cref="Hud"/>).
@@ -669,6 +676,7 @@ namespace Deckscent
             IsDead = true;
             Gold.EndOnDeath();
             Died?.Invoke();
+            AnyDied?.Invoke(this);
             if (cameraRig == null)
                 return;
             if (_shake != null)

@@ -2,7 +2,7 @@
 
 `Assets/Prefabs/UI/EcranTitre.prefab` · [← liste des prefabs](README.md)
 
-Écran titre du menu, dessiné en gravure (InkCanvas + TextPool) : le nom dans un cartouche, l'accroche, et les choix en main de cartes agrandies (Descendre, Options, Commandes, Quitter), avec les panneaux Options (son, langue FR / EN) et Commandes. Calques : Fond, une toile par carte (échelle 1,3), Dessus (panneaux, fondu). Construit par *Deckscent > Construire la scène du menu*. Voir docs/menu.md.
+Écran titre du menu, dessiné en gravure (InkCanvas + TextPool) : le nom dans un cartouche, l'accroche, et les choix en main de cartes agrandies (Descendre, Options, Commandes, Succès, Quitter), avec les panneaux Options (son, langue FR / EN), Commandes et Succès. Calques : Fond, une toile par carte (échelle 1,3), Dessus (panneaux, fondu). Construit par *Deckscent > Construire la scène du menu*. Voir docs/menu.md.
 
 *Pas d'image : ce prefab n'a rien de visible (caméra, lumières, scripts).*
 
@@ -23,7 +23,10 @@ EcranTitre  [Canvas, CanvasScaler, MenuScreen]
 │  ├─ Carte 3
 │  │  ├─ Encre  [CanvasRenderer, InkCanvas]
 │  │  └─ Textes  [TextPool]
-│  └─ Carte 4
+│  ├─ Carte 4
+│  │  ├─ Encre  [CanvasRenderer, InkCanvas]
+│  │  └─ Textes  [TextPool]
+│  └─ Carte 5
 │     ├─ Encre  [CanvasRenderer, InkCanvas]
 │     └─ Textes  [TextPool]
 └─ Dessus
@@ -41,7 +44,7 @@ EcranTitre  [Canvas, CanvasScaler, MenuScreen]
 - **CanvasScaler**
 - **MenuScreen**
   - `menu` = (vide) — La scène du menu (caméra, musique). Vide : cherchée dans la scène.
-  - `cards` = liste de 4 — Une toile par carte, dans l'ordre Descendre, Options, Commandes, Quitter. Leur échelle agrandit la carte.
+  - `cards` = liste de 5 — Une toile par carte, dans l'ordre Descendre, Options, Commandes, Succès, Quitter. Leur échelle agrandit la carte.
   - `navigate` = `UI/Navigate`
   - `submit` = `UI/Submit`
   - `cancel` = `UI/Cancel`
@@ -147,6 +150,28 @@ EcranTitre  [Canvas, CanvasScaler, MenuScreen]
   - `m_Maskable` = oui
 
 ### EcranTitre / Cartes / Carte 4 / Textes
+
+- **RectTransform**
+  - position (56, -86, 0)
+- **TextPool**
+
+### EcranTitre / Cartes / Carte 5
+
+- **RectTransform**
+  - échelle (1.3, 1.3, 1.3)
+
+### EcranTitre / Cartes / Carte 5 / Encre
+
+- **RectTransform**
+  - position (56, -86, 0)
+- **CanvasRenderer**
+- **InkCanvas**
+  - `m_Material` = (vide)
+  - `m_Color` = (1, 1, 1)
+  - `m_RaycastTarget` = non
+  - `m_Maskable` = oui
+
+### EcranTitre / Cartes / Carte 5 / Textes
 
 - **RectTransform**
   - position (56, -86, 0)

@@ -24,11 +24,12 @@ Présentés comme une **main de cartes**, dessinées comme les cartes-tuiles de 
 | Descendre | Fondu au noir (la musique s'éteint avec), puis le **camp** ([camp.md](camp.md)), d'où part l'expédition. Quand une expédition est sauvegardée, la carte devient **Reprendre** (« partie en cours ») et mène droit au donjon ([sauvegarde.md](sauvegarde.md)). |
 | Options | Volumes (général, musique, effets sonores) et langue (voir plus bas). |
 | Commandes | Liste des touches, lues dans `InputSystem_Actions` et affichées selon l'appareil utilisé (voir « Touches affichées selon l'appareil ») : noms du clavier (Z Q S D en AZERTY) ou pictos de la manette. |
+| Succès | La liste des 17 succès, débloqués ou non, avec l'avancement des succès à compteur ([succes.md](succes.md)). En pied de carte : « 7 / 17 ». |
 | Quitter | Ferme le jeu (arrête le Play mode dans l'éditeur). |
 
 | | Souris | Clavier | Manette |
 |---|---|---|---|
-| Choisir | survol | ← →, Q D, 1 à 4 | stick gauche, croix |
+| Choisir | survol | ← →, Q D, 1 à 5 | stick gauche, croix |
 | Valider | clic | Entrée | Croix / A |
 | Fermer un panneau | clic hors du cadre | Échap | Rond / B |
 

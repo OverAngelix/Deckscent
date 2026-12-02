@@ -56,7 +56,7 @@ namespace Deckscent.Editor
             EditorBuildSettings.scenes = scenes.ToArray();
         }
 
-        static void BuildPrefab()
+        internal static void BuildPrefab()
         {
             PrototypeBuilder.EnsureFolder(PrototypeBuilder.PrefabDir + "/UI");
             var root = new GameObject("EcranTitre", typeof(RectTransform));
@@ -72,11 +72,11 @@ namespace Deckscent.Editor
             var so = new SerializedObject(screen);
             SetLayer(so.FindProperty("back"), Layer(root.transform, "Fond", true));
             var cards = so.FindProperty("cards");
-            cards.arraySize = 4;
+            cards.arraySize = CardCount;
             var cardsGo = new GameObject("Cartes", typeof(RectTransform));
             cardsGo.transform.SetParent(root.transform, false);
             PrototypeBuilder.Stretch((RectTransform)cardsGo.transform);
-            for (var i = 0; i < 4; i++)
+            for (var i = 0; i < CardCount; i++)
             {
                 // Une carte : un rectangle à la taille des cartes du donjon, agrandi par son échelle.
                 var card = new GameObject("Carte " + (i + 1), typeof(RectTransform));
@@ -98,7 +98,10 @@ namespace Deckscent.Editor
         }
 
         /// <summary>Un calque : toile d'encre et textes par-dessus, étirés sur le parent (ou dans un enfant `name`).</summary>
-        static (InkCanvas ink, TextPool texts) Layer(Transform parent, string name, bool stretch)
+        /// <summary>Cartes de l'écran titre : Descendre, Options, Commandes, Succès, Quitter.</summary>
+        const int CardCount = 5;
+
+        internal static (InkCanvas ink, TextPool texts) Layer(Transform parent, string name, bool stretch)
         {
             if (name != null)
             {

@@ -141,6 +141,7 @@ Assets/Scripts/UI/AscentScreen.cs     Choix Remonter / Descendre en fin de sous-
 Assets/Scripts/Camp/                  CampSky (ciel gravé du dehors), CampObstacle (décor qui bloque), DungeonEntrance (la grotte → confirmation → l'expédition) ; UI/ConfirmScreen.cs = demande oui / non gravée
 Assets/Scripts/Editor/CampBuilder.cs  Menu Deckscent > Construire le camp (prefabs Prefabs/Camp/, scène Camp) ; docs/camp.md
 Assets/Scripts/Progression/HubCatalog.cs  Ce qui se vend au camp (asset Resources/Catalogue) : salles à débloquer, améliorations par paliers ; docs/hub.md
+Assets/Scripts/Progression/Achievements.cs  Succès (17, compteurs dans la progression) ; UI/AchievementToast.cs = annonce (Resources/AnnonceSucces, AchievementBuilder.cs) ; carte Succès de l'écran titre ; docs/succes.md
 Assets/Scripts/Save/SuspendSave.cs     Sauvegarde de suspension (roguelike) : Sauvegarder et quitter, Reprendre au titre, effacée au chargement ; docs/sauvegarde.md
 Assets/Scripts/Camp/Merchant.cs       Marchand du camp (cartographe, sorcière) → UI/ShopScreen.cs (boutique gravée) ; Camp/NpcPose.cs = pose des personnages Synty sans animation
 ```
@@ -197,7 +198,7 @@ Voir `README.md` (packs, versions, réimport).
 
   Map **`Map`** (carte ouverte, voir `docs/carte.md`) : `Close` (Échap / Rond-B), `Rotate` (R / Carré-X), `Discard` (Suppr, Retour arrière / Select), `Place` (Entrée, Espace / Croix-A), `NextCard` (Tab / RB), `PreviousCard` (LB), `Cursor` (flèches / croix, stick gauche). Chiffres 1-6 et souris lus directement.
 
-  Map **`UI`** (menu, voir `docs/menu.md`) : `Navigate` (ZQSD, flèches, stick, croix), `Submit` (Entrée / Croix-A), `Cancel` (Échap / Rond-B, aussi « retour au menu » sur l'écran de mort). Chiffres 1-4 et souris lus directement.
+  Map **`UI`** (menu, voir `docs/menu.md`) : `Navigate` (ZQSD, flèches, stick, croix), `Submit` (Entrée / Croix-A), `Cancel` (Échap / Rond-B, aussi « retour au menu » sur l'écran de mort). Chiffres 1-5 et souris lus directement.
 
   Les autres actions de base (Attack, Jump, Crouch, Sprint, Look, Previous, Next) ne servent pas et certaines partagent des touches (Entrée = Attack, L3 = Sprint) : en tenir compte avant de les utiliser. Pour changer une touche, modifier le fichier d'actions (pas le code). Le joueur référence ses actions par `InputActionReference` (assignées par `PrototypeBuilder.ConfigurePlayer`, à rappeler sur le prefab si on ajoute une action). Carte (à venir) : R pour tourner une tuile, Suppr pour défausser, à ajouter au fichier.
 - **Pas de pose en combat** (GDD §2) : `Combat.InCombat` (monstre qui `Threatens` à 3 pas ou moins, murs contournés) ; la carte s'ouvre mais refuse la pose (`refus.combat`).

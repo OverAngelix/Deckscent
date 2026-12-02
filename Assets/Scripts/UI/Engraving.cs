@@ -201,6 +201,43 @@ namespace Deckscent
             c.Arc(center, r * 0.62f, Mathf.PI * 1.05f, Mathf.PI * 1.45f, ink, 2f, 6);
         }
 
+        /// <summary>
+        /// Médaille d'un succès (y vers le bas) : deux rubans hachurés, le disque cerné de deux filets
+        /// et une étoile à cinq branches, rouge si le succès est débloqué, en pointillé sinon.
+        /// </summary>
+        public static void Medal(InkCanvas c, Vector2 center, float r, bool unlocked, Color ink, Color paper, Color accent)
+        {
+            foreach (var side in new[] { -1f, 1f })
+            {
+                var ribbon = new[]
+                {
+                    center + new Vector2(side * r * 0.25f, 0f), center + new Vector2(side * r * 0.85f, r * 1.55f),
+                    center + new Vector2(side * r * 0.5f, r * 1.3f), center + new Vector2(side * r * 0.2f, r * 1.6f),
+                    center + new Vector2(side * r * -0.15f, r * 0.2f),
+                };
+                c.Polygon(ribbon, paper);
+                c.HatchPolygon(ribbon, 3f, unlocked ? accent : ink, 1f);
+                c.Polyline(ribbon, ink, 1.2f, true);
+            }
+            c.Circle(center, r, paper, 28);
+            c.Arc(center, r, 0f, Mathf.PI * 2f, ink, 1.6f, 28);
+            c.Arc(center, r * 0.78f, 0f, Mathf.PI * 2f, ink, 0.8f, 24);
+            var star = new Vector2[10];
+            for (var k = 0; k < 10; k++)
+            {
+                var a = -Mathf.PI / 2f + k * Mathf.PI / 5f;
+                star[k] = center + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * r * (k % 2 == 0 ? 0.6f : 0.25f);
+            }
+            if (unlocked)
+            {
+                c.Polygon(star, accent);
+                c.Polyline(star, ink, 1f, true);
+            }
+            else
+                for (var k = 0; k < 10; k++)
+                    c.DashedLine(star[k], star[(k + 1) % 10], Fade(ink, paper, 0.5f), 1f, 2f);
+        }
+
         /// <summary>Étoile à 4 branches (repère du départ).</summary>
         public static void Star(InkCanvas c, Vector2 center, float r, Color color)
         {

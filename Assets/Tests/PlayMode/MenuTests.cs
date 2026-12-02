@@ -81,7 +81,7 @@ namespace Deckscent.Tests
             Assert.That(_menu.Selected, Is.EqualTo(1));
             yield return Tap(_keyboard.leftArrowKey);
             yield return Tap(_keyboard.leftArrowKey);
-            Assert.That(_menu.Selected, Is.EqualTo(3), "en boucle");
+            Assert.That(_menu.Selected, Is.EqualTo(4), "en boucle");
             yield return Tap(_keyboard.digit3Key);
             Assert.That(_menu.Selected, Is.EqualTo(2));
             yield return Tap(_keyboard.enterKey);
@@ -118,6 +118,24 @@ namespace Deckscent.Tests
             Assert.That(GameSettings.Locale, Is.EqualTo("fr"), "Entrée change aussi de langue");
             yield return Tap(_keyboard.escapeKey);
             Assert.That(_menu.OpenPanel, Is.EqualTo(MenuScreen.Panel.None));
+        }
+
+        [UnityTest]
+        public IEnumerator LaCarteSuccesOuvreLaListeEtUnSuccesSAnnonce()
+        {
+            Progression.Reset(); // fichier temporaire des tests (TestsSetup)
+            yield return LoadMenu();
+            yield return Tap(_keyboard.digit4Key);
+            Assert.That(_menu.Selected, Is.EqualTo(3));
+            yield return Tap(_keyboard.enterKey);
+            Assert.That(_menu.OpenPanel, Is.EqualTo(MenuScreen.Panel.Achievements));
+            yield return Tap(_keyboard.escapeKey);
+            Assert.That(_menu.OpenPanel, Is.EqualTo(MenuScreen.Panel.None));
+
+            Assert.That(Achievements.Unlock("mort"), Is.True);
+            yield return null;
+            Assert.That(AchievementToast.Current?.Id, Is.EqualTo("mort"), "l'annonce passe");
+            Assert.That(Achievements.UnlockedCount, Is.EqualTo(1));
         }
 
         [UnityTest]
