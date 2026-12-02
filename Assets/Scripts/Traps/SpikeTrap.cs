@@ -85,6 +85,18 @@ namespace Deckscent
         void OnValidate() => activeTurns = Mathf.Min(activeTurns, period - 1);
 
         /// <summary>État du cycle pour un numéro de tour donné.</summary>
+        /// <summary>Le dernier tour joué (sauvegarde : le cycle reprend où il en était).</summary>
+        public int LastTurn => _turn;
+
+        /// <summary>Reprend une dalle sauvegardée (<see cref="SuspendSave"/>) : décalage, franchie ou non, tour en cours.</summary>
+        public void Restore(int phase, bool cleared, int turn)
+        {
+            phaseOffset = Mathf.Clamp(phase, 0, 11);
+            IsCleared = cleared;
+            _turn = turn;
+            Refresh(_turn);
+        }
+
         public State StateFor(int turn)
         {
             var p = ((turn + phaseOffset) % period + period) % period;

@@ -92,7 +92,17 @@ namespace Deckscent
         protected override void Start()
         {
             base.Start();
-            rig?.SetPose(SlayerRig.Pose.Sommeil, 0.01f);
+            rig?.SetPose(IsAwake ? SlayerRig.Pose.Garde : SlayerRig.Pose.Sommeil, 0.01f);
+        }
+
+        public override bool InPhaseTwo => _frenzy;
+
+        protected override void RestorePhase(bool awake, bool phaseTwo)
+        {
+            _state = awake ? State.Awake : State.Dormant;
+            _frenzy = phaseTwo;
+            _frenzyPending = awake && !phaseTwo && Health <= MaxHealth / 2;
+            ResetTint();
         }
 
         protected override void ScaleDamage(int bonus)

@@ -30,6 +30,18 @@ namespace Deckscent
         }
 
         /// <summary>Un nouveau sous-sol commence (au tour `turn`) : le bilan de l'étage repart de là.</summary>
+        /// <summary>Reprend le bilan d'une expédition sauvegardée (<see cref="SuspendSave"/>).</summary>
+        public static void Restore(int kills, int chests, int bosses, int damage, int floorKills, int floorChests, int floorTurn)
+        {
+            Kills = kills;
+            Chests = chests;
+            Bosses = bosses;
+            DamageDealt = damage;
+            FloorStartKills = floorKills;
+            FloorStartChests = floorChests;
+            FloorStartTurn = floorTurn;
+        }
+
         public static void BeginFloor(int turn)
         {
             FloorStartKills = Kills;

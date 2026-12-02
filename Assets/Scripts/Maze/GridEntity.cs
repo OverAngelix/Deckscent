@@ -23,6 +23,8 @@ namespace Deckscent
         public Maze Maze { get; private set; }
         /// <summary>Le joueur ne peut pas entrer sur la case (il attaque un ennemi, ouvre un coffre).</summary>
         public virtual bool BlocksPlayer => false;
+        /// <summary>Sa sorte pour la sauvegarde de suspension (« Slime », « Coffre », « Vase »…), donnée par le Spawner.</summary>
+        public string SaveKind { get; set; }
         /// <summary>Faux une fois mort, ouvert… : ne joue plus, ne bloque plus, même pendant son animation de sortie.</summary>
         public bool IsActive { get; private set; }
 

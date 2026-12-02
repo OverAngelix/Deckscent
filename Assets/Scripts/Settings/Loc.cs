@@ -50,6 +50,8 @@ namespace Deckscent
             { "menu.commandes",      "Commandes" },
             { "menu.quitter",        "Quitter" },
             { "menu.descendre.note", "nouvelle partie" },
+            { "menu.reprendre",      "Reprendre" },
+            { "menu.reprendre.note", "partie en cours" },
             { "menu.options.note",   "son · langue" },
             { "menu.commandes.note", "les touches" },
             { "menu.quitter.note",   "fermer le jeu" },
@@ -57,8 +59,8 @@ namespace Deckscent
             // --- Menu pause (PauseScreen) ---
             { "pause.titre",       "Pause" },
             { "pause.continuer",   "Continuer" },
-            { "pause.sauvegarder", "Sauvegarder" },
-            { "pause.a_venir",     "à venir" },
+            { "pause.sauvegarder", "Sauvegarder et quitter" },
+            { "pause.abandonner", "Abandonner" },
             { "pause.menu",        "Retour au menu" },
             { "pause.bureau",      "Quitter le jeu" },
 
@@ -201,6 +203,7 @@ namespace Deckscent
             { "hud.atq",       "ATQ {0}" },
             { "hud.def",       "DÉF {0}" },
             { "hud.mort",      "Vous êtes mort" },
+            { "hud.abandon",   "Abandon de la partie" },
             { "hud.niveau",    "Niv. {0}" },
             { "hud.xp",        "{0} / {1} XP" },
 
@@ -226,6 +229,7 @@ namespace Deckscent
             { "message.objectif",        "Objectif rempli : {0}" },
             { "message.mission_remplie", "Mission remplie !" },
             { "message.antre",           "Un hurlement monte des profondeurs : l'antre du boss est sur la carte" },
+            { "message.reprise",         "Expédition reprise : sous-sol {0}" },
             { "message.antre_golem",     "Un grondement de roche monte des profondeurs : l'antre du boss est sur la carte" },
             { "message.antre_slayer",    "Un cri de guerre résonne dans les profondeurs : l'antre du boss est sur la carte" },
             { "message.boss_eveil",      "Le loup-garou s'éveille !" },
@@ -275,6 +279,8 @@ namespace Deckscent
             { "menu.commandes",      "Controls" },
             { "menu.quitter",        "Quit" },
             { "menu.descendre.note", "new game" },
+            { "menu.reprendre",      "Resume" },
+            { "menu.reprendre.note", "saved run" },
             { "menu.options.note",   "sound · language" },
             { "menu.commandes.note", "key bindings" },
             { "menu.quitter.note",   "close the game" },
@@ -282,8 +288,8 @@ namespace Deckscent
             // --- Menu pause (PauseScreen) ---
             { "pause.titre",       "Paused" },
             { "pause.continuer",   "Resume" },
-            { "pause.sauvegarder", "Save" },
-            { "pause.a_venir",     "coming soon" },
+            { "pause.sauvegarder", "Save and quit" },
+            { "pause.abandonner", "Abandon" },
             { "pause.menu",        "Back to menu" },
             { "pause.bureau",      "Quit game" },
 
@@ -426,6 +432,7 @@ namespace Deckscent
             { "hud.atq",       "ATK {0}" },
             { "hud.def",       "DEF {0}" },
             { "hud.mort",      "You are dead" },
+            { "hud.abandon",   "Expedition abandoned" },
             { "hud.niveau",    "Lv. {0}" },
             { "hud.xp",        "{0} / {1} XP" },
 
@@ -451,6 +458,7 @@ namespace Deckscent
             { "message.objectif",        "Goal reached: {0}" },
             { "message.mission_remplie", "Mission complete!" },
             { "message.antre",           "A howl rises from the depths: the boss lair is on the map" },
+            { "message.reprise",         "Expedition resumed: basement {0}" },
             { "message.antre_golem",     "A rumble of stone rises from the depths: the boss lair is on the map" },
             { "message.antre_slayer",    "A war cry echoes through the depths: the boss lair is on the map" },
             { "message.boss_eveil",      "The werewolf awakens!" },

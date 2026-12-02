@@ -50,7 +50,10 @@ namespace Deckscent
         /// <summary>Ferme le jeu (arrête le Play mode dans l'éditeur).</summary>
         public static void Quit()
         {
-            AbandonRun();
+            // En pleine expédition, quitter le jeu la sauvegarde (on la reprend au titre) ;
+            // ailleurs (titre, camp, scène de test), rien à garder.
+            if (!SuspendSave.SaveAndSuspend())
+                AbandonRun();
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
 #else

@@ -175,6 +175,14 @@ namespace Deckscent
             HandChanged?.Invoke();
         }
 
+        /// <summary>Remet la main sauvegardée (<see cref="SuspendSave"/>), à la place de celle qui vient d'être tirée.</summary>
+        public void RestoreHand(IEnumerable<TileCard> cards)
+        {
+            Hand.Clear();
+            Hand.AddRange(cards);
+            HandChanged?.Invoke();
+        }
+
         /// <summary>Tirage pondéré ; `allow` écarte des clés (salles pas encore débloquées).</summary>
         string Weighted(List<Weight> weights, string fallback, Func<string, bool> allow = null)
         {

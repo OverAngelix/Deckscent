@@ -230,6 +230,28 @@ namespace Deckscent
             PlaceAt(maze.StartCell, facing);
         }
 
+        /// <summary>
+        /// Reprend le joueur d'une sauvegarde (<see cref="SuspendSave"/>) : case, orientation, tour,
+        /// PV, ATQ / DÉF (améliorations du camp et niveaux compris), niveau, lanterne.
+        /// </summary>
+        public void Restore(Vector2Int cell, int facing, int turn, int health, int maxHp, int atk, int def,
+            int level, int xp, int pending, bool lanternOn)
+        {
+            if (maze == null)
+                maze = FindAnyObjectByType<Maze>();
+            maxHealth = Mathf.Max(1, maxHp);
+            attack = Mathf.Max(0, atk);
+            defense = Mathf.Max(0, def);
+            Health = Mathf.Clamp(health, 1, maxHealth);
+            Turn = Mathf.Max(0, turn);
+            Experience.Restore(level, xp, pending);
+            if (lantern != null)
+                lantern.enabled = lanternOn;
+            PlaceAt(cell, facing);
+            HealthChanged?.Invoke(Health, maxHealth);
+            ExperienceChanged?.Invoke();
+        }
+
         /// <summary>Pose le joueur sur cette case, tourné dans cette direction (départ, scènes de test).</summary>
         public void PlaceAt(Vector2Int cell, int facing)
         {
@@ -624,6 +646,21 @@ namespace Deckscent
             }
             cameraRig.localPosition = _cameraRest;
             _shake = null;
+        }
+
+        /// <summary>Vrai si l'expédition s'est finie par un abandon (menu pause), pas par la mort.</summary>
+        public bool Abandoned { get; private set; }
+
+        /// <summary>
+        /// Abandonner l'expédition (menu pause) : exactement comme la mort (or réglé, bilan, retour au
+        /// camp), mais l'écran dit « Abandon de la partie » (<see cref="Hud"/>).
+        /// </summary>
+        public void Abandon()
+        {
+            if (IsDead)
+                return;
+            Abandoned = true;
+            Die();
         }
 
         /// <summary>La caméra tombe au sol en basculant sur le côté.</summary>

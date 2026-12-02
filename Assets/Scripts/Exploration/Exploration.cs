@@ -29,6 +29,21 @@ namespace Deckscent
         /// <summary>Le joueur s'est tenu sur une case de cet emplacement.</summary>
         public bool IsSlotVisited(Vector2Int slot) => _visitedSlots.Contains(slot);
 
+        /// <summary>Emplacements où le joueur a mis les pieds (sauvegarde).</summary>
+        public IReadOnlyCollection<Vector2Int> VisitedSlots => _visitedSlots;
+
+        /// <summary>Reprend une mémoire sauvegardée (<see cref="SuspendSave"/>).</summary>
+        public void Restore(IEnumerable<Vector2Int> seen, IEnumerable<Vector2Int> visitedSlots)
+        {
+            _seen.Clear();
+            _seenSlots.Clear();
+            _visitedSlots.Clear();
+            foreach (var c in seen)
+                See(c);
+            _visitedSlots.UnionWith(visitedSlots);
+            Version++;
+        }
+
         public static Vector2Int SlotOf(Vector2Int cell) =>
             new Vector2Int(Mathf.FloorToInt(cell.x / (float)DungeonBoard.TileCells), Mathf.FloorToInt(cell.y / (float)DungeonBoard.TileCells));
 

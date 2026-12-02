@@ -38,6 +38,25 @@ namespace Deckscent
         public bool BossLairPending { get; private set; }
         /// <summary>Salles comptées comme nettoyées.</summary>
         public int RoomsCleared => _counted.Count;
+        /// <summary>Tour où l'étage a commencé (objectif « tours survécus »).</summary>
+        public int FloorStartTurn => _floorStartTurn;
+        /// <summary>Salles où le joueur est entré (sauvegarde).</summary>
+        public IEnumerable<TileCard> VisitedRooms => _visited;
+        /// <summary>Salles déjà comptées comme nettoyées (sauvegarde).</summary>
+        public IEnumerable<TileCard> CountedRooms => _counted;
+
+        /// <summary>Reprend le suivi sauvegardé (<see cref="SuspendSave"/>), après que le donjon a repris sa mission.</summary>
+        public void Restore(int floorStartTurn, IEnumerable<TileCard> visited, IEnumerable<TileCard> counted, bool lairPending)
+        {
+            if (_mission != dungeon?.Mission)
+                Bind();
+            _floorStartTurn = floorStartTurn;
+            _visited.Clear();
+            _visited.UnionWith(visited);
+            _counted.Clear();
+            _counted.UnionWith(counted);
+            BossLairPending = lairPending;
+        }
 
         void Awake()
         {

@@ -111,7 +111,16 @@ namespace Deckscent
         protected override void Start()
         {
             base.Start();
-            rig?.SetPose(WerewolfRig.Pose.Sommeil, 0.01f);
+            rig?.SetPose(IsAwake ? WerewolfRig.Pose.Garde : WerewolfRig.Pose.Sommeil, 0.01f);
+        }
+
+        public override bool InPhaseTwo => _phase2Done;
+
+        protected override void RestorePhase(bool awake, bool phaseTwo)
+        {
+            _state = awake ? State.Awake : State.Dormant;
+            _phase2Done = phaseTwo;
+            _phase2Pending = awake && !phaseTwo && Health <= MaxHealth / 2 && cubs > 0;
         }
 
         /// <summary>Plus bas que le sous-sol 1 : ses coups chargés et sa charge frappent plus fort.</summary>

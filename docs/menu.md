@@ -21,7 +21,7 @@ Présentés comme une **main de cartes**, dessinées comme les cartes-tuiles de 
 
 | Carte | Effet |
 |---|---|
-| Descendre | Fondu au noir (la musique s'éteint avec), puis le **camp** ([camp.md](camp.md)), d'où part l'expédition. |
+| Descendre | Fondu au noir (la musique s'éteint avec), puis le **camp** ([camp.md](camp.md)), d'où part l'expédition. Quand une expédition est sauvegardée, la carte devient **Reprendre** (« partie en cours ») et mène droit au donjon ([sauvegarde.md](sauvegarde.md)). |
 | Options | Volumes (général, musique, effets sonores) et langue (voir plus bas). |
 | Commandes | Liste des touches, lues dans `InputSystem_Actions` et affichées selon l'appareil utilisé (voir « Touches affichées selon l'appareil ») : noms du clavier (Z Q S D en AZERTY) ou pictos de la manette. |
 | Quitter | Ferme le jeu (arrête le Play mode dans l'éditeur). |
@@ -105,9 +105,10 @@ En jeu, **Échap** ou **Start** ouvre le menu pause (`PauseScreen`, prefab `Asse
 |---|---|
 | Continuer | Reprend la partie. |
 | Options | Le **même panneau** que dans le menu titre (volumes, langue) : `OptionsPanel`, partagé par les deux écrans. |
-| Sauvegarder | Grisée, « à venir » : la sauvegarde de suspension viendra avec la tâche 7 de [la todo](todo.md). La navigation la saute. |
+| Sauvegarder et quitter | Sauvegarde l'expédition ([sauvegarde.md](sauvegarde.md)) et revient à l'écran titre, où « Descendre » devient « Reprendre ». Grisée hors de la scène de jeu (scènes de test, sans le passage par le camp) ; la navigation la saute alors. |
+| Abandonner | Finit l'expédition **comme la mort** (or réglé, bilan), mais l'écran dit « Abandon de la partie » ; Entrée ramène au **camp**, Échap au menu. |
 | Retour au menu | Quitte la partie et revient à l'écran titre. |
-| Quitter le jeu | Ferme le jeu (arrête le Play mode dans l'éditeur). |
+| Quitter le jeu | Sauvegarde l'expédition, puis ferme le jeu (arrête le Play mode dans l'éditeur). |
 
 | | Souris | Clavier | Manette |
 |---|---|---|---|

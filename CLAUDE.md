@@ -141,6 +141,7 @@ Assets/Scripts/UI/AscentScreen.cs     Choix Remonter / Descendre en fin de sous-
 Assets/Scripts/Camp/                  CampSky (ciel gravé du dehors), CampObstacle (décor qui bloque), DungeonEntrance (la grotte → confirmation → l'expédition) ; UI/ConfirmScreen.cs = demande oui / non gravée
 Assets/Scripts/Editor/CampBuilder.cs  Menu Deckscent > Construire le camp (prefabs Prefabs/Camp/, scène Camp) ; docs/camp.md
 Assets/Scripts/Progression/HubCatalog.cs  Ce qui se vend au camp (asset Resources/Catalogue) : salles à débloquer, améliorations par paliers ; docs/hub.md
+Assets/Scripts/Save/SuspendSave.cs     Sauvegarde de suspension (roguelike) : Sauvegarder et quitter, Reprendre au titre, effacée au chargement ; docs/sauvegarde.md
 Assets/Scripts/Camp/Merchant.cs       Marchand du camp (cartographe, sorcière) → UI/ShopScreen.cs (boutique gravée) ; Camp/NpcPose.cs = pose des personnages Synty sans animation
 ```
 

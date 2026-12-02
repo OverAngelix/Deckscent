@@ -7,7 +7,7 @@ Décidé avec l'utilisateur le 2026-11-21 (premier pas vers le hub, voir [todo.m
 - On trouve de l'or **dans les coffres** (toujours, 8 à 15, en plus de la carte ou des PV), **dans les vases et caisses** (35 % de chance, 1 à 4, si ni potion ni carte) et **sur les monstres** (la moitié de leur XP, au moins 1 : un monstre dur ou profond rapporte plus).
 - L'or ramassé pendant l'expédition est **porté** : il n'est à l'abri qu'une fois au hub.
 - **À la mort**, on n'en garde que **10 %** (arrondi en dessous) : de quoi s'améliorer au hub et aller plus loin. Le reste est perdu.
-- **Quitter** l'expédition en cours (menu, recommencer, bureau) compte comme une mort.
+- **Quitter** l'expédition en cours (Abandonner, retour au menu, recommencer) compte comme une mort. **Sauvegarder et quitter** (ou quitter le jeu) garde tout l'or porté dans la sauvegarde ([sauvegarde.md](sauvegarde.md)).
 - **En remontant** (après le boss du 3ᵉ étage, voir [remontee.md](remontee.md)), on garde tout.
 
 ## Où on le voit

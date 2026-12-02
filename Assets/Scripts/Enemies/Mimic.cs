@@ -126,6 +126,15 @@ namespace Deckscent
                     lids[i].localRotation = _rest[i] * Quaternion.Euler(angle, 0f, 0f);
         }
 
+        /// <summary>Repris d'une sauvegarde déjà démasqué : gueule ouverte, sans cri.</summary>
+        public void RestoreRevealed()
+        {
+            IsHidden = false;
+            ShowMaw(true);
+            if (_rest != null)
+                SetLid(openAngle);
+        }
+
         /// <summary>On essaie de l'ouvrir : il se révèle et mord.</summary>
         public IEnumerator Interact(PlayerController player)
         {

@@ -129,6 +129,7 @@ namespace Deckscent
         /// </summary>
         IEnumerator Ascend(Hud hud)
         {
+            SuspendSave.Leaving = true; // l'expédition est finie : plus rien à sauvegarder
             var brought = Gold.EndOnReturn();
             Ascended?.Invoke(this);
             if (hud == null)

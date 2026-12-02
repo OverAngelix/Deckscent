@@ -52,6 +52,9 @@ namespace Deckscent
             Health = maxHealth;
         }
 
+        /// <summary>PV repris d'une sauvegarde (<see cref="SuspendSave"/>), après <see cref="ScaleForFloor"/>.</summary>
+        public void RestoreHealth(int health) => Health = Mathf.Clamp(health, 1, maxHealth);
+
         public void TakeDamage(int amount)
         {
             if (!IsActive || amount <= 0)

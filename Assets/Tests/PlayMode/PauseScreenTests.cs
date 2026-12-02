@@ -107,7 +107,7 @@ namespace Deckscent.Tests
         }
 
         [UnityTest]
-        public IEnumerator LesLignesSautentSauvegarderQuiEstAVenir()
+        public IEnumerator LesLignesSautentSauvegarderHorsDeLaSceneDeJeu()
         {
             yield return LoadScene();
             yield return Tap(_keyboard.escapeKey);
@@ -115,11 +115,28 @@ namespace Deckscent.Tests
             yield return Tap(_keyboard.downArrowKey);
             Assert.That(_pause.Selected, Is.EqualTo(PauseScreen.Entry.Options));
             yield return Tap(_keyboard.downArrowKey);
-            Assert.That(_pause.Selected, Is.EqualTo(PauseScreen.Entry.Menu), "Sauvegarder est grisée");
+            Assert.That(_pause.Selected, Is.EqualTo(PauseScreen.Entry.Abandon), "Sauvegarder est grisée en scène de test");
             yield return Tap(_keyboard.upArrowKey);
             yield return Tap(_keyboard.upArrowKey);
             yield return Tap(_keyboard.upArrowKey);
             Assert.That(_pause.Selected, Is.EqualTo(PauseScreen.Entry.Desktop), "en boucle");
+        }
+
+        [UnityTest]
+        public IEnumerator AbandonnerFinitLExpeditionCommeLaMort()
+        {
+            yield return LoadScene();
+            var player = Object.FindAnyObjectByType<PlayerController>();
+            Gold.Restore(50);
+            yield return Tap(_keyboard.escapeKey);
+            _pause.Select(PauseScreen.Entry.Abandon);
+            _pause.Activate();
+            yield return null;
+            Assert.That(_pause.IsOpen, Is.False, "la pause se ferme");
+            Assert.That(Time.timeScale, Is.EqualTo(1f));
+            Assert.That(player.IsDead && player.Abandoned, Is.True, "fin de l'expédition, par abandon");
+            Assert.That(Gold.Carried, Is.EqualTo(0));
+            Assert.That(Gold.LastKept, Is.EqualTo(5), "l'or est réglé comme à la mort (10 %)");
         }
 
         [UnityTest]

@@ -5,7 +5,9 @@ namespace Deckscent
 {
     /// <summary>
     /// Menu pause, dessiné en gravure comme le menu et la carte (feuille papier à double filet) :
-    /// Continuer, Options (le panneau du menu, <see cref="OptionsPanel"/>), Sauvegarder (à venir),
+    /// Continuer, Options (le panneau du menu, <see cref="OptionsPanel"/>), Sauvegarder et quitter
+    /// (sauvegarde de suspension, <see cref="SuspendSave"/>, puis l'écran titre ; grisée hors de la
+    /// scène de jeu), Abandonner (comme la mort : bilan, or, retour au camp),
     /// Retour au menu, Quitter le jeu. Met le jeu en pause (<c>Time.timeScale = 0</c>), comme la carte.
     ///
     /// Ouvert / fermé avec l'action Player/Pause (Échap, Start). La carte passe d'abord : Échap
@@ -38,13 +40,11 @@ namespace Deckscent
         [Tooltip("Rouge d'accent : ligne choisie, réglage choisi.")]
         [SerializeField] Color accentColor = new Color(0.85f, 0.1f, 0.1f);
 
-        public enum Entry { Continue, Options, Save, Menu, Desktop }
+        public enum Entry { Continue, Options, Save, Abandon, Menu, Desktop }
 
-        static readonly string[] Labels = { "pause.continuer", "menu.options", "pause.sauvegarder", "pause.menu", "pause.bureau" };
+        static readonly string[] Labels = { "pause.continuer", "menu.options", "pause.sauvegarder", "pause.abandonner", "pause.menu", "pause.bureau" };
         const float RowHeight = 46f, QuitGap = 22f;
         const float RepeatDelay = 0.4f, RepeatRate = 0.12f;
-        /// <summary>La sauvegarde de suspension viendra plus tard (docs/todo.md) : ligne grisée d'ici là.</summary>
-        const bool SaveAvailable = false;
 
         /// <summary>Vrai tant qu'un menu pause est ouvert (la carte ne s'ouvre pas par-dessus).</summary>
         public static bool IsPaused { get; private set; }
@@ -197,7 +197,8 @@ namespace Deckscent
             Selected = (Entry)i;
         }
 
-        static bool IsEnabled(Entry entry) => entry != Entry.Save || SaveAvailable;
+        /// <summary>Sauvegarder n'a de sens que dans la scène de jeu (les scènes de test ne sauvegardent pas).</summary>
+        static bool IsEnabled(Entry entry) => entry != Entry.Save || SuspendSave.CanSave();
 
         /// <summary>Direction de Navigate, avec répétition si on la garde (pour régler le son).</summary>
         Vector2Int ReadDirection()
@@ -282,7 +283,19 @@ namespace Deckscent
                     _options.Reset();
                     break;
                 case Entry.Save:
-                    break; // à venir : sauvegarde de suspension (docs/todo.md)
+                    // Sauvegarder et quitter : l'expédition attend au titre (« Reprendre »).
+                    if (!SuspendSave.SaveAndSuspend())
+                        break;
+                    IsPaused = false;
+                    SceneFlow.LoadMenu();
+                    break;
+                case Entry.Abandon:
+                    // Comme la mort (or, bilan, retour au camp), avec « Abandon de la partie ».
+                    Close();
+                    var player = FindAnyObjectByType<PlayerController>();
+                    if (player != null)
+                        player.Abandon();
+                    break;
                 case Entry.Menu:
                     IsPaused = false;
                     SceneFlow.LoadMenu();
@@ -350,8 +363,6 @@ namespace Deckscent
                     OptionsPanel.DrawMarker(ink, labelX, y, accentColor);
                 var color = active ? accentColor : enabled ? inkColor : OptionsPanel.WithAlpha(inkColor, 0.35f);
                 texts.Label(Loc.T(Labels[i]), labelX, y - 23f, box.width - 140f, 21, color, TextAnchor.UpperLeft, FontStyle.Bold);
-                if (!enabled)
-                    texts.Label(Loc.T("pause.a_venir"), box.x, y - 19f, box.width - 48f, 14, OptionsPanel.WithAlpha(inkColor, 0.45f), TextAnchor.UpperRight, FontStyle.Italic);
                 y += RowHeight;
             }
             KeyPrompts.DrawHints(ink, texts, new[]

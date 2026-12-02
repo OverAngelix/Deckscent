@@ -166,7 +166,8 @@ namespace Deckscent
                 return;
             _board.TilePlaced += OnTilePlaced;
             _board.TileRemoved += OnTileRemoved;
-            if (!spawnOnPlace)
+            // Étage repris d'une sauvegarde : rien n'apparaît, Restore remet ce qui y vivait.
+            if (!spawnOnPlace || dungeon.Restoring)
                 return;
             var seen = new HashSet<TileCard>();
             foreach (var pos in new List<Vector2Int>(_board.TilePositions))
@@ -341,17 +342,8 @@ namespace Deckscent
         List<GridEntity> SpawnLair(Vector2Int pos, TileCard card)
         {
             var created = new List<GridEntity>();
-            var cells = new List<Vector2Int>();
             var doors = new HashSet<Vector2Int>();
-            foreach (var offset in card.Slots)
-                for (var ly = 0; ly < DungeonBoard.TileCells; ly++)
-                    for (var lx = 0; lx < DungeonBoard.TileCells; lx++)
-                    {
-                        var cell = (pos + offset) * DungeonBoard.TileCells + new Vector2Int(lx, ly);
-                        cells.Add(cell);
-                        if (card.IsDoorCell(offset, lx, ly))
-                            doors.Add(cell);
-                    }
+            var cells = LairCells(pos, card, doors);
             var contents = new TileContents { Origin = pos, Card = card };
             var layout = LairDecor.Layout(cells, doors.Contains, _rng, out var bossCell);
             var cellSet = new HashSet<Vector2Int>(cells);
@@ -514,6 +506,253 @@ namespace Deckscent
             }
         }
 
+        // --- Sauvegarde de suspension (docs/sauvegarde.md) -----------------------------------
+
+        /// <summary>
+        /// Ce qui vit encore sur l'étage, pour la sauvegarde : chaque objet apparu et toujours actif
+        /// (les monstres tués, coffres ouverts, vases brisés n'y sont plus), dans l'ordre où ils
+        /// jouent, avec sa tuile (contenu ou décor d'ambiance) et son état.
+        /// </summary>
+        public List<EntityRecord> Snapshot()
+        {
+            var records = new List<EntityRecord>();
+            var owners = new Dictionary<GridEntity, (Vector2Int anchor, int group)>();
+            foreach (var contents in _contents.Values)
+                foreach (var e in contents.Elements)
+                    if (e != null)
+                        owners[e] = (contents.Origin, EntityRecord.Contents);
+            foreach (var kv in _ambience)
+            {
+                var anchor = _board != null ? _board.AnchorOf(kv.Key) : null;
+                if (anchor == null)
+                    continue;
+                foreach (var go in kv.Value)
+                    if (go != null && go.TryGetComponent<GridEntity>(out var e))
+                        owners[e] = (anchor.Value, EntityRecord.Ambience);
+            }
+            foreach (var e in GridEntity.All)
+            {
+                if (e == null || !e.IsActive || e.transform.parent != transform || string.IsNullOrEmpty(e.SaveKind))
+                    continue;
+                var r = new EntityRecord
+                {
+                    kind = e.SaveKind,
+                    cell = e.Cell,
+                    position = e.transform.position,
+                    rotation = e.transform.rotation,
+                };
+                if (owners.TryGetValue(e, out var owner))
+                {
+                    r.tile = owner.anchor;
+                    r.group = owner.group;
+                }
+                switch (e)
+                {
+                    case Boss boss:
+                        r.health = boss.Health;
+                        r.flag = boss.IsAwake;
+                        r.flag2 = boss.InPhaseTwo;
+                        break;
+                    case Mimic mimic:
+                        r.health = mimic.Health;
+                        r.flag = !mimic.IsHidden;
+                        break;
+                    case Slime slime:
+                        r.health = slime.Health;
+                        r.variant = (int)slime.Kind;
+                        break;
+                    case Enemy enemy:
+                        r.health = enemy.Health;
+                        break;
+                    case SpikeTrap trap:
+                        r.variant = trap.PhaseOffset;
+                        r.flag = trap.IsCleared;
+                        r.turn = trap.LastTurn;
+                        break;
+                    case Chest chest:
+                        r.chance = chest.CardChance;
+                        r.heal = chest.HealAmount;
+                        break;
+                }
+                records.Add(r);
+            }
+            return records;
+        }
+
+        /// <summary>
+        /// Remet ce que la sauvegarde contient (après <see cref="Dungeon.Restore"/>) : chaque objet
+        /// à sa case et à sa place exacte, avec son état ; chaque élément rattaché à sa tuile, pour
+        /// la mission. Le décor de l'antre, l'escalier et les louveteaux n'ont pas de tuile.
+        /// </summary>
+        public void Restore(List<EntityRecord> records)
+        {
+            Clear();
+            if (_board == null && dungeon != null)
+            {
+                _board = dungeon.Board;
+                if (_board != null)
+                {
+                    _board.TilePlaced += OnTilePlaced;
+                    _board.TileRemoved += OnTileRemoved;
+                }
+            }
+            if (records == null || _board == null)
+                return;
+            foreach (var r in records)
+            {
+                var e = RestoreOne(r);
+                if (e == null)
+                    continue;
+                var card = _board.GetTile(r.tile);
+                if (r.group == EntityRecord.Contents && card != null)
+                {
+                    if (!_contents.TryGetValue(card, out var contents))
+                        _contents[card] = contents = new TileContents { Origin = _board.TileOrigin(r.tile), Card = card };
+                    Attach(contents, e);
+                }
+                else if (r.group == EntityRecord.Ambience && card != null)
+                {
+                    if (!_ambience.TryGetValue(card, out var list))
+                        _ambience[card] = list = new List<GameObject>();
+                    list.Add(e.gameObject);
+                }
+            }
+        }
+
+        GridEntity RestoreOne(EntityRecord r)
+        {
+            GridEntity e;
+            switch (r.kind)
+            {
+                case "Slime":
+                    var slime = Spawn(slimePrefab, r.cell, "Slime");
+                    if (slime != null)
+                    {
+                        slime.SetVariant((Slime.Variant)Mathf.Clamp(r.variant, 0, 2));
+                        slime.ScaleForFloor(Floor);
+                        slime.RestoreHealth(r.health);
+                    }
+                    e = slime;
+                    break;
+                case "Mimique":
+                    var mimic = Spawn(mimicPrefab, r.cell, "Coffre");
+                    if (mimic != null)
+                    {
+                        mimic.SaveKind = "Mimique";
+                        mimic.ScaleForFloor(Floor);
+                        mimic.RestoreHealth(r.health);
+                        if (r.flag)
+                            mimic.RestoreRevealed();
+                    }
+                    e = mimic;
+                    break;
+                case "Louveteau":
+                    var cub = Spawn(cubPrefab, r.cell, "Louveteau");
+                    if (cub != null)
+                    {
+                        cub.ScaleForFloor(Floor);
+                        cub.RestoreHealth(r.health);
+                        _cubs.Add(cub);
+                    }
+                    e = cub;
+                    break;
+                case "LoupGarou":
+                case "GolemElementaire":
+                case "Slayer":
+                    var boss = SpawnBoss(r.cell);
+                    if (boss != null)
+                    {
+                        boss.RestoreState(r.health, r.flag, r.flag2);
+                        if (_board.BossLair != null)
+                            boss.Lair = new HashSet<Vector2Int>(LairCells(_board.BossLairOrigin, _board.BossLair, null));
+                        boss.Died += OnBossDied;
+                    }
+                    e = boss;
+                    break;
+                case "Dalle":
+                    var trap = Spawn(spikeTrapPrefab, r.cell, "Dalle");
+                    trap?.Restore(r.variant, r.flag, r.turn);
+                    e = trap;
+                    break;
+                case "Coffre":
+                case "CoffreDuBoss":
+                    var chest = Spawn(chestPrefab, r.cell, r.kind);
+                    if (chest != null)
+                    {
+                        chest.Deck = dungeon != null ? dungeon.Deck : null;
+                        chest.CardChance = r.chance;
+                        chest.HealAmount = r.heal;
+                    }
+                    e = chest;
+                    break;
+                case "Fontaine":
+                    e = Spawn(shrinePrefab, r.cell, "Fontaine");
+                    break;
+                case "Escalier":
+                    var stairs = Spawn(stairsPrefab, r.cell, "Escalier");
+                    if (stairs != null)
+                        stairs.Dungeon = dungeon;
+                    e = stairs;
+                    break;
+                case "Vase":
+                case "Caisse":
+                    var breakable = Spawn(r.kind == "Vase" ? vasePrefab : caissePrefab, r.cell, r.kind);
+                    if (breakable != null)
+                        breakable.Deck = dungeon != null ? dungeon.Deck : null;
+                    e = breakable;
+                    break;
+                default:
+                    var decor = DecorPrefab(r.kind);
+                    if (decor == null)
+                    {
+                        Debug.LogWarning($"Spawner : sorte inconnue dans la sauvegarde, « {r.kind} ».", this);
+                        return null;
+                    }
+                    e = Spawn(decor, r.cell, r.kind);
+                    break;
+            }
+            if (e == null)
+                return null;
+            // À sa place exacte (décor calé contre son mur, un peu tourné), sauf ce qui bouge :
+            // un monstre sauvegardé en plein bond reprend au centre de sa case.
+            if (!(e is Enemy))
+                e.transform.position = r.position;
+            e.transform.rotation = r.rotation;
+            return e;
+        }
+
+        /// <summary>Le décor (d'ambiance ou de l'antre) d'une sorte sauvegardée.</summary>
+        LairDecor DecorPrefab(string kind) => kind switch
+        {
+            "Statue" => statuePrefab,
+            "Bougies" => bougiesPrefab,
+            "Crâne" => cranePrefab,
+            "Os" => osPetitsPrefab,
+            "Décor_brasero" => braseroPrefab,
+            "Décor_trone" => tronePrefab,
+            "Décor_cage" => cagePrefab,
+            "Décor_os" => osPrefab,
+            "Décor_chaines" => chainesPrefab,
+            "Décor_ossements" => ossementsPrefab,
+            _ => null,
+        };
+
+        /// <summary>Les cases de l'antre (et, si `doors` n'est pas null, celles de ses portes).</summary>
+        static List<Vector2Int> LairCells(Vector2Int pos, TileCard card, HashSet<Vector2Int> doors)
+        {
+            var cells = new List<Vector2Int>();
+            foreach (var offset in card.Slots)
+                for (var ly = 0; ly < DungeonBoard.TileCells; ly++)
+                    for (var lx = 0; lx < DungeonBoard.TileCells; lx++)
+                    {
+                        var cell = (pos + offset) * DungeonBoard.TileCells + new Vector2Int(lx, ly);
+                        cells.Add(cell);
+                        if (doors != null && card.IsDoorCell(offset, lx, ly))
+                            doors.Add(cell);
+                    }
+            return cells;
+        }
+
         /// <summary>Un élément (« monstre », « piege », « tresor ») sur cette case. Null pour un élément pas encore géré.</summary>
         public GridEntity SpawnElement(string element, Vector2Int cell)
         {
@@ -530,7 +769,11 @@ namespace Deckscent
                     return chest;
                 case "mimique":
                     var mimic = Spawn(mimicPrefab, cell, "Coffre");
-                    mimic?.ScaleForFloor(Floor);
+                    if (mimic != null)
+                    {
+                        mimic.SaveKind = "Mimique"; // nommé « Coffre » dans la scène : il s'y cache
+                        mimic.ScaleForFloor(Floor);
+                    }
                     return mimic;
                 case "sanctuaire":
                     return Spawn(shrinePrefab, cell, "Fontaine");
@@ -592,6 +835,7 @@ namespace Deckscent
             var maze = dungeon != null ? dungeon.Maze : FindAnyObjectByType<Maze>();
             var entity = Instantiate(prefab, transform);
             entity.name = $"{label}_{cell.x}_{cell.y}";
+            entity.SaveKind = label;
             entity.Place(maze, cell);
             Spawned?.Invoke(entity);
             return entity;

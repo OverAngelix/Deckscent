@@ -269,6 +269,51 @@ namespace Deckscent
             }
         }
 
+        /// <summary>Chaque tuile posée une seule fois, avec son ancre (une salle couvre plusieurs emplacements).</summary>
+        public List<(Vector2Int anchor, TileCard card)> PlacedTiles()
+        {
+            var list = new List<(Vector2Int, TileCard)>();
+            var seen = new HashSet<TileCard>();
+            foreach (var kv in _tiles)
+                if (seen.Add(kv.Value))
+                    list.Add((TileOrigin(kv.Key), kv.Value));
+            list.Sort((a, b) => a.Item1.y != b.Item1.y ? a.Item1.y.CompareTo(b.Item1.y) : a.Item1.x.CompareTo(b.Item1.x));
+            return list;
+        }
+
+        /// <summary>Ancre de cette carte sur le plateau (null si elle n'y est pas).</summary>
+        public Vector2Int? AnchorOf(TileCard card)
+        {
+            foreach (var kv in _tiles)
+                if (kv.Value == card)
+                    return TileOrigin(kv.Key);
+            return null;
+        }
+
+        /// <summary>
+        /// Repose un plateau sauvegardé (<see cref="SuspendSave"/>) : les tuiles telles quelles,
+        /// sans règles ni contenu (le Spawner remet ce qui y vivait), l'antre si elle était posée.
+        /// </summary>
+        public void Restore(string starterName, Vector2Int startTile, IEnumerable<(Vector2Int anchor, TileCard card)> tiles, Vector2Int? lairAnchor)
+        {
+            StarterName = starterName ?? "";
+            _tiles.Clear();
+            _origins.Clear();
+            BossLair = null;
+            BoardReset?.Invoke();
+            foreach (var (anchor, card) in tiles)
+            {
+                Put(anchor, card);
+                if (lairAnchor.HasValue && anchor == lairAnchor.Value && card.IsBossLair)
+                {
+                    BossLair = card;
+                    BossLairOrigin = anchor;
+                }
+            }
+            StartTile = startTile;
+            TilesChanged?.Invoke();
+        }
+
         // --- Antre du boss -----------------------------------------------------------
 
         /// <summary>Où et comment poser l'antre du boss (<see cref="FindBossLair"/>).</summary>

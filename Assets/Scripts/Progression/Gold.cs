@@ -31,6 +31,14 @@ namespace Deckscent
             LastKept = 0;
         }
 
+        /// <summary>Reprend l'or porté d'une expédition sauvegardée (<see cref="SuspendSave"/>).</summary>
+        public static void Restore(int carried)
+        {
+            Carried = Mathf.Max(0, carried);
+            LastLost = 0;
+            LastKept = 0;
+        }
+
         public static void Add(int amount)
         {
             if (amount <= 0)

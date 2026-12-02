@@ -61,6 +61,10 @@ namespace Deckscent
         static readonly string[] Labels = { "menu.descendre", "menu.options", "menu.commandes", "menu.quitter" };
         static readonly string[] Notes = { "menu.descendre.note", "menu.options.note", "menu.commandes.note", "menu.quitter.note" };
 
+        /// <summary>« Descendre » devient « Reprendre » quand une expédition est suspendue (<see cref="SuspendSave"/>).</summary>
+        static string LabelOf(int index) => index == (int)Entry.Play && SuspendSave.Exists ? "menu.reprendre" : Labels[index];
+        static string NoteOf(int index) => index == (int)Entry.Play && SuspendSave.Exists ? "menu.reprendre.note" : Notes[index];
+
         /// <summary>Lignes de la liste des commandes : action, parties du composite (null = touche simple), description.</summary>
         static readonly (string action, string[] parts, string label)[] Controls =
         {
@@ -123,7 +127,11 @@ namespace Deckscent
             if (IsLeaving && _fade >= 1f)
             {
                 IsLeaving = false; // une seule fois
-                SceneFlow.LoadCamp();
+                // Une expédition suspendue : on la reprend (la sauvegarde est effacée), sinon le camp.
+                if (SuspendSave.Exists && SuspendSave.BeginResume())
+                    SceneFlow.LoadGame();
+                else
+                    SceneFlow.LoadCamp();
                 return;
             }
             for (var i = 0; i < _lift.Length; i++)
@@ -408,8 +416,8 @@ namespace Deckscent
             ink.RectOutline(art, inkColor, 1f);
 
             var band = Engraving.CardBandRect(inner, art);
-            Engraving.Banner(ink, layer.texts, band, Loc.T(Labels[index]).ToUpperInvariant(), paperColor, inkColor);
-            layer.texts.Label(Loc.T(Notes[index]), inner.x, band.yMax + 4f, inner.width - 6f, 13,
+            Engraving.Banner(ink, layer.texts, band, Loc.T(LabelOf(index)).ToUpperInvariant(), paperColor, inkColor);
+            layer.texts.Label(Loc.T(NoteOf(index)), inner.x, band.yMax + 4f, inner.width - 6f, 13,
                 Engraving.Fade(inkColor, paperColor, 0.3f), TextAnchor.UpperRight, FontStyle.Italic);
         }
 

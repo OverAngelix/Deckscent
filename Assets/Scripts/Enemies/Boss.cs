@@ -83,7 +83,33 @@ namespace Deckscent
         {
             Player = FindAnyObjectByType<PlayerController>();
             Music = FindAnyObjectByType<MusicDirector>();
+            // Repris éveillé d'une sauvegarde : la musique du boss reprend aussi.
+            if (_woke && !Dying && Music != null)
+                Music.BossMode = true;
         }
+
+        // --- Sauvegarde de suspension (docs/sauvegarde.md) --------------------------------
+
+        /// <summary>Sa 2ᵉ phase est commencée (louveteaux appelés, cœur en fusion, frénésie).</summary>
+        public virtual bool InPhaseTwo => false;
+
+        /// <summary>
+        /// Reprise d'une sauvegarde, juste après son apparition : éveillé ou non, 2ᵉ phase ou non,
+        /// sans cri ni message. Une attaque annoncée au moment de la sauvegarde est perdue : il
+        /// reprend en garde.
+        /// </summary>
+        public void RestoreState(int health, bool awake, bool phaseTwo)
+        {
+            Health = Mathf.Clamp(health, 1, maxHealth);
+            if (awake)
+            {
+                _woke = true;
+                Current = this;
+            }
+            RestorePhase(awake, phaseTwo);
+        }
+
+        protected virtual void RestorePhase(bool awake, bool phaseTwo) { }
 
         protected virtual void OnDestroy()
         {

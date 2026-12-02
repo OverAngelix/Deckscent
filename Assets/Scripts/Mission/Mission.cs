@@ -90,6 +90,17 @@ namespace Deckscent
 
         public Mission(IEnumerable<MissionGoal> goals) => _goals = new List<MissionGoal>(goals);
 
+        /// <summary>Reprend une mission sauvegardée (<see cref="SuspendSave"/>) : objectifs et avancement.</summary>
+        public static Mission Restore(IEnumerable<(GoalKind kind, int target, int progress)> goals)
+        {
+            var list = new List<MissionGoal>();
+            foreach (var (kind, target, progress) in goals)
+                list.Add(new MissionGoal(kind, target) { Progress = Mathf.Clamp(progress, 0, Mathf.Max(1, target)) });
+            var mission = new Mission(list);
+            mission.IsComplete = list.Count > 0 && list.TrueForAll(g => g.Done);
+            return mission;
+        }
+
         /// <summary>Tire une mission : un nombre d'objectifs, des sortes différentes, des comptes selon le nombre.</summary>
         public static Mission Draw(System.Random rng, MissionSettings settings)
         {

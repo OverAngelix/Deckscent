@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using UnityEngine;
 
 namespace Deckscent
 {
@@ -166,23 +167,73 @@ namespace Deckscent
             foreach (var pos in Board.TilePositions)
                 if (Board.GetTile(pos).IsRoom)
                     rooms.Add(Board.GetTile(pos));
-            // En jeu, les salles verrouillées au camp ne sortent pas (sauf le donjon de démo, qui
-            // les montre toutes), et la main grandit avec l'amélioration de la sorcière.
-            var catalog = Application.isPlaying && !demo ? HubCatalog.Current : null;
-            Deck = new TileDeck(deck, floorSeed, rooms.Count,
-                catalog != null ? catalog.IsRoomAvailable : (System.Func<string, bool>)null,
-                catalog != null ? catalog.Bonus(PermanentUpgrade.Hand) : 0);
-            // Plafond de salles par étage : la pioche compte celles qu'on pose (pas l'antre du boss).
-            Board.TilePlaced += (_, card) =>
-            {
-                if (card.IsRoom && !card.IsBossLair)
-                    Deck.RoomsPlaced++;
-            };
+            Deck = MakeDeck(floorSeed, rooms.Count);
             // Hasard à part pour la mission : le tirage des cartes n'en dépend pas.
             Exploration = new Exploration();
             Mission = Mission.Draw(floorSeed != 0 ? new System.Random(floorSeed * 31 + 7) : new System.Random(), mission);
             Apply();
             GameStarted?.Invoke();
+        }
+
+        /// <summary>
+        /// La pioche de l'étage. En jeu, les salles verrouillées au camp ne sortent pas (sauf le
+        /// donjon de démo, qui les montre toutes), et la main grandit avec l'amélioration de la
+        /// sorcière. Elle compte les salles posées (plafond de l'étage ; pas l'antre du boss).
+        /// </summary>
+        TileDeck MakeDeck(int floorSeed, int roomsPlaced)
+        {
+            var catalog = Application.isPlaying && !demo ? HubCatalog.Current : null;
+            var d = new TileDeck(deck, floorSeed, roomsPlaced,
+                catalog != null ? catalog.IsRoomAvailable : (System.Func<string, bool>)null,
+                catalog != null ? catalog.Bonus(PermanentUpgrade.Hand) : 0);
+            var board = Board;
+            board.TilePlaced += (_, card) =>
+            {
+                if (card.IsRoom && !card.IsBossLair)
+                    d.RoomsPlaced++;
+            };
+            return d;
+        }
+
+        /// <summary>
+        /// Vrai pendant <see cref="Restore"/> : le Spawner ne fait rien apparaître sur les tuiles
+        /// (il remet ce que la sauvegarde contient, <see cref="Spawner.Restore"/>).
+        /// </summary>
+        public bool Restoring { get; private set; }
+
+        /// <summary>
+        /// Reprend un étage sauvegardé (sauvegarde de suspension, <see cref="SuspendSave"/>) : son
+        /// numéro, son plateau tel quel (antre comprise), la main, la mémoire du brouillard et la
+        /// mission. Le hasard repart à neuf (les prochaines cartes ne sont pas celles d'avant).
+        /// </summary>
+        public void Restore(int floor, string starterName, Vector2Int startTile, List<(Vector2Int anchor, TileCard card)> tiles,
+            Vector2Int? lairAnchor, List<TileCard> hand, int roomsPlaced, Mission savedMission,
+            IEnumerable<Vector2Int> seen, IEnumerable<Vector2Int> visitedSlots)
+        {
+            if (Board != null)
+                Board.TilesChanged -= Apply;
+            if (maze != null)
+                maze.ClearHoles();
+            Floor = Mathf.Max(1, floor);
+            Board = new DungeonBoard(boardSize);
+            Board.Restore(starterName, startTile, tiles, lairAnchor);
+            Board.TilesChanged += Apply;
+            Deck = MakeDeck(0, roomsPlaced);
+            Deck.RestoreHand(hand);
+            Deck.RoomsPlaced = roomsPlaced;
+            Exploration = new Exploration();
+            Exploration.Restore(seen, visitedSlots);
+            Mission = savedMission;
+            Apply();
+            Restoring = true;
+            try
+            {
+                GameStarted?.Invoke();
+            }
+            finally
+            {
+                Restoring = false;
+            }
         }
 
         /// <summary>La mission vient d'être remplacée (<see cref="SetMission"/>).</summary>

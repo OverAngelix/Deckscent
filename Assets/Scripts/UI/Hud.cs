@@ -485,7 +485,7 @@ namespace Deckscent
             var a = Mathf.Clamp01(_deadTime / 0.8f);
             ink.Rect(new Rect(Vector2.zero, screen), WithAlpha(inkColor, 0.75f * a));
             var cy = screen.y * 0.5f;
-            texts.Label(Loc.T("hud.mort"), 0f, cy - 40f, screen.x, 48, WithAlpha(healthColor, a), TextAnchor.UpperCenter, FontStyle.Bold);
+            texts.Label(Loc.T(player.Abandoned ? "hud.abandon" : "hud.mort"), 0f, cy - 40f, screen.x, 48, WithAlpha(healthColor, a), TextAnchor.UpperCenter, FontStyle.Bold);
             var reached = dungeon != null ? Loc.F("hud.etage", dungeon.Floor) + "   ·   " : "";
             texts.Label(reached + Loc.F("niveau.atteint", player.Experience.Level) + "   ·   " + Loc.F("hud.tour", player.Turn),0f, cy + 22f, screen.x, 16, WithAlpha(paperColor, a * 0.7f), TextAnchor.UpperCenter, FontStyle.Italic);
             // Le bilan de la partie, tous étages confondus, dans un cartouche papier.

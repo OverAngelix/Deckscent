@@ -217,6 +217,23 @@ namespace Deckscent
             return c;
         }
 
+        /// <summary>
+        /// Recrée une carte telle qu'elle a été sauvegardée (forme, emplacements et portes déjà
+        /// tournés, torche, contenu) : sauvegarde de suspension (<see cref="SuspendSave"/>).
+        /// </summary>
+        public static TileCard Restore(string shape, IEnumerable<Vector2Int> slots, IEnumerable<(Vector2Int slot, int mask)> doors, bool torch, string content)
+        {
+            var c = new TileCard(shape) { Torch = torch, Content = string.IsNullOrEmpty(content) ? "vide" : content };
+            var list = new List<Vector2Int>(slots);
+            if (list.Count > 0)
+                c.Slots = list;
+            c.Doors = new Dictionary<Vector2Int, int>();
+            foreach (var (slot, mask) in doors)
+                c.Doors[slot] = mask;
+            c.Footprint = c.Bounds().size;
+            return c;
+        }
+
         /// <summary>Tourne la tuile d'un ou plusieurs quarts de tour (horaire si positif), autour de l'ancre.</summary>
         public void Rotate(int quarterTurns = 1)
         {

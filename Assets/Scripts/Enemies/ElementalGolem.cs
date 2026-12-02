@@ -89,7 +89,17 @@ namespace Deckscent
         protected override void Start()
         {
             base.Start();
-            rig?.SetPose(GolemRig.Pose.Sommeil, 0.01f);
+            rig?.SetPose(IsAwake ? GolemRig.Pose.Garde : GolemRig.Pose.Sommeil, 0.01f);
+        }
+
+        public override bool InPhaseTwo => _molten;
+
+        protected override void RestorePhase(bool awake, bool phaseTwo)
+        {
+            _state = awake ? State.Awake : State.Dormant;
+            _molten = phaseTwo;
+            _moltenPending = awake && !phaseTwo && Health <= MaxHealth / 2;
+            ResetTint();
         }
 
         protected override void ScaleDamage(int bonus)

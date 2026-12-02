@@ -77,6 +77,14 @@ namespace Deckscent
         }
 
         /// <summary>Un bienfait choisi : un niveau en attente de moins.</summary>
+        /// <summary>Reprend une sauvegarde (<see cref="SuspendSave"/>) : niveau, XP, bienfaits pas encore choisis.</summary>
+        public void Restore(int level, int xp, int pending)
+        {
+            Level = Mathf.Max(1, level);
+            Xp = Mathf.Max(0, xp);
+            Pending = Mathf.Max(0, pending);
+        }
+
         public void Consume()
         {
             if (Pending > 0)
